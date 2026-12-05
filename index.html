@@ -15,12 +15,50 @@ input,select{box-sizing:border-box;width:100%;font:inherit;color:inherit;padding
 .metrics article{padding:14px;background:#edf5ef;border-radius:10px}
 output{display:block;font-size:1.55rem;font-weight:700;margin-top:6px}
 p{line-height:1.55;margin:8px 0}summary{cursor:pointer;font-weight:600}pre{overflow:auto;background:#edf5ef;padding:12px}
+
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between}
+.kicker{color:#287157;font-weight:700}
+button{border:1px solid #267355;background:#195b45;color:white;border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+a{color:#195b45}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid #e0eae3}
+th:first-child,td:first-child{text-align:left}
+td:first-child{font-weight:750}
+.table{overflow:auto;max-height:31rem}
+thead{position:sticky;top:0;background:#fff}
+h2{margin:0 0 8px;font-size:1.3rem}
+#prediction-status{color:#385950}
 </style>
 </head>
 <body>
 <main>
 <h1>Thống kê xổ số miền Bắc</h1>
 <p>Tra hai số cuối theo ngày quay và đối chiếu với các kỳ trước đó.</p>
+
+<section aria-labelledby="prediction-heading">
+<header>
+<h2 id="prediction-heading">Ước lượng cho kỳ tiếp theo</h2>
+<button type="button" id="refresh">Đồng bộ kết quả</button>
+</header>
+<p id="prediction-status" role="status">Đang tải 100 kỳ mới nhất…</p>
+<p><a href="https://hethongxoso.com/so-ket-qua-xsmb-100-ngay.html">Nguồn kết quả XSMB</a> · Áp dụng phạm vi giải đã chọn bên dưới.</p>
+<div id="predictions" hidden>
+<div class="table" tabindex="0" aria-label="Bảng xếp hạng cặp số">
+<table aria-label="Ước lượng xuất hiện ít nhất một lần">
+<thead><tr><th scope="col">Cặp</th><th scope="col">Số kỳ xuất hiện</th><th scope="col">Ước lượng</th></tr></thead>
+<tbody id="ranking"></tbody>
+</table>
+</div>
+<p id="baseline"></p>
+<p id="backtest"></p>
+<details>
+<summary>Cách tính và kiểm thử</summary>
+<p>Mỗi cặp được tính tối đa một lần mỗi kỳ. Ước lượng kết hợp tần suất trong 100 kỳ với mốc lý thuyết có trọng số tương đương 25 kỳ.</p>
+<p>Để kiểm thử, hệ thống bắt đầu từ kỳ thứ 41, chỉ dùng các kỳ trước để dự báo rồi đối chiếu với kết quả thực tế. Điểm Brier là sai số bình phương trung bình trên 100 cặp. Điểm càng thấp càng tốt.</p>
+</details>
+</div>
+</section>
 <section aria-label="Điều kiện tra cứu">
 <form id="filters">
 <label>Ngày quay <input id="date" type="date" required></label>
@@ -37,7 +75,7 @@ p{line-height:1.55;margin:8px 0}summary{cursor:pointer;font-weight:600}pre{overf
 <p id="selected"></p>
 <p>Mô hình lý thuyết giả định các đuôi số đồng đều và độc lập.</p>
 </section>
-<details open>
+<details>
 <summary>Nhập dữ liệu lịch sử</summary>
 <p>Mỗi kỳ cần một ngày riêng và đủ kết quả theo thứ tự từ giải đặc biệt đến giải bảy. Lưu kết quả dưới dạng chuỗi để giữ số 0 ở đầu.</p>
 <label>Tệp JSON <input id="file" type="file" accept=".json,application/json"></label>
@@ -66,6 +104,118 @@ const percent = new Intl.NumberFormat("vi-VN", {
 });
 let draws = [];
 let importVersion = 0;
+
+const PRIOR_KY = 25;
+const BACKTEST_START = 40;
+let onlineDraws = [];
+let manualOverride = false;
+
+function pairCounts(draw, special) {
+  const prizes = special ? draw.prizes[0] : draw.prizes.flat();
+  return new Set(prizes.map((prize) => Number(prize.slice(-2))));
+}
+
+function estimate(count, total, baseline) {
+  return (count + PRIOR_KY * baseline) / (total + PRIOR_KY);
+}
+
+function forecast(draws, special) {
+  const baseline = 1 - 0.99 ** (special ? 1 : 27);
+  const counts = Array(100).fill(0);
+  let modelError = 0;
+  let baselineError = 0;
+
+  draws.forEach((draw, index) => {
+    const hits = pairCounts(draw, special);
+    if (index >= BACKTEST_START) {
+      counts.forEach((count, pair) => {
+        const actual = Number(hits.has(pair));
+        modelError += (estimate(count, index, baseline) - actual) ** 2;
+        baselineError += (baseline - actual) ** 2;
+      });
+    }
+    hits.forEach((pair) => { counts[pair] += 1; });
+  });
+
+  const evaluated = draws.length - BACKTEST_START;
+  const ranked = counts.map((count, pair) => ({
+    pair: String(pair).padStart(2, "0"),
+    count,
+    probability: estimate(count, draws.length, baseline)
+  })).sort((a, b) => b.count - a.count || a.pair.localeCompare(b.pair));
+  return {
+    ranked, baseline, evaluated,
+    modelScore: modelError / (100 * evaluated),
+    baselineScore: baselineError / (100 * evaluated)
+  };
+}
+
+function renderForecast() {
+  if (onlineDraws.length !== 100) return;
+  const data = forecast(onlineDraws, byId("scope").value === "special");
+  byId("ranking").replaceChildren(...data.ranked.map((row) => {
+    const tr = document.createElement("tr");
+    [row.pair, row.count + "/100", percent.format(row.probability)].forEach((value) => {
+      tr.insertCell().textContent = value;
+    });
+    return tr;
+  }));
+  byId("baseline").textContent = "Mốc lý thuyết cho mỗi cặp là " + percent.format(data.baseline) + ".";
+  const number = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 4, minimumFractionDigits: 4});
+  byId("backtest").textContent =
+    "Kiểm thử " + data.evaluated + " kỳ · Brier ước lượng " + number.format(data.modelScore) +
+    " · Brier lý thuyết " + number.format(data.baselineScore) +
+    (data.modelScore < data.baselineScore ? " · Ước lượng có sai số thấp hơn trong mẫu này." :
+      " · Ước lượng chưa cải thiện sai số trong mẫu này.");
+  byId("predictions").hidden = false;
+}
+
+function localDate(date) {
+  return date.split("-").reverse().join("/");
+}
+
+function renderOnlineStatus(payload) {
+  const first = localDate(onlineDraws[0].date);
+  const latest = localDate(onlineDraws.at(-1).date);
+  const refreshed = new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh"
+  }).format(new Date(payload.fetchedAt));
+  byId("prediction-status").textContent =
+    (payload.stale ? "Nguồn tạm thời không phản hồi. Đang dùng bản đã lưu. " : "") +
+    "100 kỳ từ " + first + " đến " + latest + ". Đồng bộ lần cuối " + refreshed + " (giờ Việt Nam).";
+}
+
+async function synchronize() {
+  const button = byId("refresh");
+  if (button.disabled) return;
+  button.disabled = true;
+  byId("prediction-status").textContent = "Đang đồng bộ 100 kỳ gần nhất…";
+  try {
+    const response = await fetch("./api/results", {cache: "no-store", signal: AbortSignal.timeout(25000)});
+    if (!response.ok) throw new Error("Nguồn hiện không tải được.");
+    const payload = await response.json();
+    const imported = parseDraws(JSON.stringify(payload.draws));
+    if (imported.length !== 100 || !Number.isFinite(Date.parse(payload.fetchedAt))) {
+      throw new Error("Máy chủ chưa trả đủ 100 kỳ hợp lệ.");
+    }
+    onlineDraws = imported;
+    if (!manualOverride) {
+      draws = onlineDraws;
+      byId("status").textContent = "Tra cứu đang dùng 100 kỳ đã đồng bộ.";
+    }
+    renderOnlineStatus(payload);
+    renderForecast();
+    render();
+  } catch {
+    const prefix = location.protocol === "file:" ? "Chạy bằng máy chủ ChayThu để đồng bộ trực tuyến." :
+      "Chưa tải được dữ liệu. Bấm Đồng bộ kết quả để thử lại.";
+    byId("prediction-status").textContent = prefix +
+      (onlineDraws.length ? " Đang hiển thị dữ liệu đến " + localDate(onlineDraws.at(-1).date) + "." : "");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 
 function validDate(date) {
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("0000")) return false;
@@ -137,7 +287,9 @@ function render() {
 }
 
 byId("date").value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-byId("filters").addEventListener("input", render);
+byId("filters").addEventListener("input", () => { render(); renderForecast(); });
+byId("refresh").addEventListener("click", synchronize);
+window.addEventListener("online", synchronize);
 byId("filters").addEventListener("submit", (event) => event.preventDefault());
 byId("file").addEventListener("change", async (event) => {
   const version = ++importVersion;
@@ -146,6 +298,7 @@ byId("file").addEventListener("change", async (event) => {
   try {
     const imported = parseDraws(await file.text());
     if (version !== importVersion) return;
+    manualOverride = true;
     draws = imported;
     byId("status").textContent = "Đã nhập " + draws.length + " kỳ.";
     render();
@@ -156,6 +309,7 @@ byId("file").addEventListener("change", async (event) => {
   }
 });
 render();
+synchronize();
 </script>
 </body>
 </html>
