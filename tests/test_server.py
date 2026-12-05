@@ -2,12 +2,12 @@
 import unittest
 from datetime import date, timedelta
 
-from server import parse_results
+from server import merge_history, parse_csv_history, parse_results
 
 
 COUNTS = (1, 1, 2, 6, 4, 6, 3, 4)
 WIDTHS = (5, 5, 5, 5, 4, 4, 3, 2)
-TOTAL_DAYS = 204
+TOTAL_DAYS = 1104
 DETAIL_DAYS = 100
 
 
@@ -73,6 +73,23 @@ class ResultsParserTests(unittest.TestCase):
         conflicting = conflicting.replace(f"<td>{special[-2:]} ", "<td>99 ", 1)
         _, history = parse_results(source_html(extra_archive=conflicting))
         self.assertEqual(history[-1]["special"], prizes(index)[0][0][-2:])
+
+    def test_csv_archive_and_overlap(self):
+        header = ["date", "special", "prize1"] + [
+            f"prize{tier}_{slot}"
+            for tier, count in enumerate(COUNTS[2:], start=2)
+            for slot in range(1, count + 1)
+        ]
+        line = ["2026-01-01", "1"] + ["0"] * 26
+        archived = parse_csv_history(",".join(header) + "\n" + ",".join(line))
+        self.assertEqual(archived["2026-01-01"]["tails"], ["01"] + ["00"] * 26)
+        row = archived["2026-01-01"]
+        older = {"date": "2025-12-31", "tails": ["00"] * 27, "special": "00"}
+        current = {row["date"]: row}
+        merge_history(current, {**archived, older["date"]: older})
+        self.assertEqual(current[older["date"]], older)
+        with self.assertRaises(ValueError):
+            merge_history({row["date"]: row}, {row["date"]: {**row, "special": "99"}})
 
     def test_rejects_archive_missing_required_draw(self):
         with self.assertRaises(ValueError):

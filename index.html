@@ -41,8 +41,8 @@ h2{margin:0 0 8px;font-size:1.3rem}
 <h2 id="prediction-heading">Dự báo và kiểm thử theo kỳ</h2>
 <button type="button" id="refresh">Đồng bộ kết quả</button>
 </header>
-<p id="prediction-status" role="status">Đang tải dữ liệu cho 100 kỳ kiểm thử…</p>
-<p><a href="https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html">Nguồn kết quả XSMB</a> · Áp dụng phạm vi giải đã chọn bên dưới.</p>
+<p id="prediction-status" role="status">Đang tải dữ liệu cho 1.000 kỳ kiểm thử…</p>
+<p><a href="https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html">Nguồn kết quả XSMB</a> · <a href="https://github.com/khiemdoan/vietnam-lottery-xsmb-analysis">Kho lịch sử CSV</a> · Áp dụng phạm vi giải đã chọn bên dưới.</p>
 <div id="predictions" hidden>
 <label>Kỳ dự báo <select id="forecast-target"></select></label>
 <p id="training-window" aria-live="polite"></p>
@@ -59,7 +59,7 @@ h2{margin:0 0 8px;font-size:1.3rem}
 <details>
 <summary>Cách tính và kiểm thử</summary>
 <p>Mỗi cặp được tính tối đa một lần mỗi kỳ. App so sánh mô hình tần suất làm trơn (trọng số lý thuyết tương đương 25 kỳ) với mốc lý thuyết trên 30 kỳ cuối trong cửa sổ dữ liệu. Mỗi lần so sánh cũng chốt tại T−5, với cửa sổ mở rộng từ 66 đến 95 kỳ. Mô hình có điểm Brier thấp hơn được dùng cho kỳ mục tiêu. Nếu bằng điểm, app dùng mốc lý thuyết.</p>
-<p>Chọn một trong 100 kỳ đã quay để đối chiếu dự báo với kết quả thực tế. Mỗi dự báo dùng đủ 100 kỳ, kết thúc tại kỳ mở thưởng thứ 5 trước kỳ được chọn. Điểm Brier là sai số bình phương trung bình trên 100 cặp. Điểm càng thấp càng tốt.</p>
+<p>Chọn một trong 1.000 kỳ đã quay để đối chiếu dự báo với kết quả thực tế. Mỗi dự báo dùng đủ 100 kỳ, kết thúc tại kỳ mở thưởng thứ 5 trước kỳ được chọn. Điểm Brier là sai số bình phương trung bình trên 100 cặp. Điểm càng thấp càng tốt.</p>
 </details>
 </div>
 </section>
@@ -111,7 +111,7 @@ let importVersion = 0;
 
 const PRIOR_KY = 25;
 const WINDOW_SIZE = 100;
-const HOLDOUT_SIZE = 100;
+const HOLDOUT_SIZE = 1000;
 const VALIDATION_SIZE = 30;
 const CUTOFF_KY = 5;
 const HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1;
@@ -285,7 +285,7 @@ async function synchronize() {
   const button = byId("refresh");
   if (button.disabled) return;
   button.disabled = true;
-  byId("prediction-status").textContent = "Đang đồng bộ dữ liệu cho 100 kỳ kiểm thử…";
+  byId("prediction-status").textContent = "Đang đồng bộ dữ liệu cho 1.000 kỳ kiểm thử…";
   try {
     const response = await fetch("./api/results", {cache: "no-store", signal: AbortSignal.timeout(55000)});
     if (!response.ok) throw new Error("Nguồn hiện không tải được.");
