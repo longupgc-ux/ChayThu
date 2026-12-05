@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+snapshot="$(mktemp -d "${TMPDIR:-/tmp}/chaythu-check.XXXXXX")"
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+sh "$snapshot/scripts/check.sh"
