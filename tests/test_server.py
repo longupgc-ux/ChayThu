@@ -1,7 +1,10 @@
 """Check that local source markup becomes current draws and chronological history."""
 import unittest
 from datetime import date, timedelta
+from unittest import mock
+from urllib.error import URLError
 
+import server
 from server import merge_history, parse_csv_history, parse_results
 
 
@@ -103,6 +106,70 @@ class ResultsParserTests(unittest.TestCase):
         malformed = archive_row(0).replace("00 01 02", "00 9 02", 1)
         with self.assertRaises(ValueError):
             parse_results(source_html(archive_indices=range(1, TOTAL_DAYS), extra_archive=malformed))
+
+
+def csv_text(indices=range(TOTAL_DAYS)):
+    header = ["date", "special", "prize1"] + [
+        f"prize{tier}_{slot}"
+        for tier, count in enumerate(COUNTS[2:], start=2)
+        for slot in range(1, count + 1)
+    ]
+    # The archive stores numbers without leading zeroes.
+    lines = [",".join([day(i).isoformat()] + [str(int(n)) for tier in prizes(i) for n in tier])
+             for i in indices]
+    return "\n".join([",".join(header), *lines])
+
+
+def fake_fetch(page=None, archive=None):
+    def fetch(url):
+        payload = page if url == server.SOURCE else archive
+        if payload is None:
+            raise URLError("offline")
+        return payload
+    return fetch
+
+
+class FallbackTests(unittest.TestCase):
+    def test_both_sources_combine_without_notice(self):
+        page = source_html(archive_indices=reversed(range(TOTAL_DAYS - 300, TOTAL_DAYS)))
+        with mock.patch.object(server, "fetch_text", fake_fetch(page, csv_text())):
+            result = server.fetch_results()
+        self.assertEqual(result["source"], server.SOURCE)
+        self.assertEqual(result["notice"], "")
+        self.assertEqual(len(result["history"]), TOTAL_DAYS)
+
+    def test_results_page_down_uses_csv_with_leading_zeroes(self):
+        with mock.patch.object(server, "fetch_text", fake_fetch(None, csv_text())):
+            result = server.fetch_results()
+        self.assertEqual(result["source"], server.HISTORY_SOURCE)
+        self.assertTrue(result["notice"])
+        self.assertEqual([d["prizes"] for d in result["draws"]],
+                         [prizes(i) for i in range(TOTAL_DAYS - DETAIL_DAYS, TOTAL_DAYS)])
+        self.assertEqual(result["history"][0]["special"], "00")
+
+    def test_broken_results_page_uses_csv(self):
+        with mock.patch.object(server, "fetch_text", fake_fetch("<html></html>", csv_text())):
+            self.assertEqual(server.fetch_results()["source"], server.HISTORY_SOURCE)
+
+    def test_csv_down_uses_saved_history(self):
+        page = source_html(archive_indices=reversed(range(TOTAL_DAYS - 300, TOTAL_DAYS)))
+        with mock.patch.object(server, "fetch_text", fake_fetch(page, csv_text())):
+            saved = server.fetch_results()
+        with mock.patch.object(server, "fetch_text", fake_fetch(page, None)):
+            result = server.fetch_results(saved)
+        self.assertTrue(result["notice"])
+        self.assertEqual(result["history"], saved["history"])
+
+    def test_csv_down_without_saved_copy_fails(self):
+        page = source_html(archive_indices=reversed(range(TOTAL_DAYS - 300, TOTAL_DAYS)))
+        with mock.patch.object(server, "fetch_text", fake_fetch(page, None)):
+            with self.assertRaises((URLError, ValueError)):
+                server.fetch_results()
+
+    def test_both_sources_down_fails(self):
+        with mock.patch.object(server, "fetch_text", fake_fetch(None, None)):
+            with self.assertRaises(URLError):
+                server.fetch_results()
 
 
 if __name__ == "__main__":

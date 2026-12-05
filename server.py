@@ -3,6 +3,7 @@ import argparse
 import csv
 import io
 import json
+import os
 import re
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
@@ -20,6 +21,7 @@ TIERS = ("hx-db", *(f"hx-g{i}" for i in range(1, 8)))
 COUNTS = (1, 1, 2, 6, 4, 6, 3, 4)
 WIDTHS = (5, 5, 5, 5, 4, 4, 3, 2)
 ROOT = Path(__file__).resolve().parent
+SAVED_RESULTS = ROOT / "data" / "last-results.json"
 CACHE_SECONDS = 300
 RETRY_SECONDS = 30
 MAX_BYTES = 3_000_000
@@ -118,7 +120,8 @@ class ArchiveParser(HTMLParser):
         self.history[day] = {"date": day, "tails": tails, "special": special[-2:]}
 
 
-def parse_csv_history(payload):
+def parse_csv_draws(payload):
+    """Read every complete draw from the CSV archive, restoring leading zeroes."""
     columns = ("special", "prize1", *(
         f"prize{tier}_{index}"
         for tier, count in enumerate(COUNTS[2:], start=2)
@@ -128,18 +131,35 @@ def parse_csv_history(payload):
     reader = csv.DictReader(io.StringIO(payload))
     if not reader.fieldnames or not {"date", *columns}.issubset(reader.fieldnames):
         raise ValueError("Kho CSV thiếu các cột kết quả.")
-    history = {}
+    draws = {}
     for row in reader:
         day = date.fromisoformat(row["date"]).isoformat()
         numbers = [row[column] or "" for column in columns]
-        if day in history or not all(
+        if day in draws or not all(
             re.fullmatch(rf"[0-9]{{1,{width}}}", number)
             for number, width in zip(numbers, widths)
         ):
             raise ValueError(f"Kho CSV có kỳ trùng hoặc sai định dạng: {day}.")
-        tails = [number.zfill(2)[-2:] for number in numbers]
-        history[day] = {"date": day, "tails": tails, "special": tails[0]}
-    return history
+        padded = iter(number.zfill(width) for number, width in zip(numbers, widths))
+        draws[day] = {"date": day, "prizes": [[next(padded) for _ in range(count)] for count in COUNTS]}
+    return draws
+
+
+def tail_row(draw):
+    tails = [number[-2:] for tier in draw["prizes"] for number in tier]
+    return {"date": draw["date"], "tails": tails, "special": tails[0]}
+
+
+def parse_csv_history(payload):
+    return {day: tail_row(draw) for day, draw in parse_csv_draws(payload).items()}
+
+
+def results_from_archive(archived_draws):
+    """Build draws and history from the CSV alone when the results page is unavailable."""
+    ordered = sorted(archived_draws.values(), key=lambda draw: draw["date"])[-HISTORY_SIZE:]
+    if len(ordered) != HISTORY_SIZE:
+        raise ValueError("Kho CSV chưa có đủ lịch sử để kiểm thử đúng cửa sổ.")
+    return ordered[-WINDOW_SIZE:], [tail_row(draw) for draw in ordered]
 
 
 def merge_history(current, archived):
@@ -166,12 +186,7 @@ def parse_results(html, archived=None):
         raise ValueError(f"Nguồn chỉ trả về {len(draws)} kỳ đầy đủ.")
     history = archive.history
     for draw in draws:
-        prizes = draw["prizes"]
-        history[draw["date"]] = {
-            "date": draw["date"],
-            "tails": [number[-2:] for tier in prizes for number in tier],
-            "special": prizes[0][0][-2:],
-        }
+        history[draw["date"]] = tail_row(draw)
     if archived is not None:
         merge_history(history, archived)
     ordered = sorted(history.values(), key=lambda entry: entry["date"])[-HISTORY_SIZE:]
@@ -191,29 +206,72 @@ def fetch_text(url):
         return payload.decode(response.headers.get_content_charset() or "utf-8")
 
 
-def fetch_results():
-    page = fetch_text(SOURCE)
-    archived = parse_csv_history(fetch_text(HISTORY_SOURCE))
-    draws, history = parse_results(page, archived)
-    return {"draws": draws, "history": history,
-            "fetchedAt": datetime.now(timezone.utc).isoformat(), "source": SOURCE}
+def fetch_results(saved=None):
+    """Combine both sources; if one fails, fall back to the other or to the saved copy."""
+    archived_draws = archive_error = None
+    try:
+        archived_draws = parse_csv_draws(fetch_text(HISTORY_SOURCE))
+    except (URLError, OSError, ValueError) as error:
+        archive_error = error
+    try:
+        page = fetch_text(SOURCE)
+        notice = ""
+        if archived_draws is not None:
+            archived = {day: tail_row(draw) for day, draw in archived_draws.items()}
+        elif saved:
+            archived = {row["date"]: row for row in saved["history"]}
+            notice = "Kho lịch sử CSV tạm không tải được, các kỳ cũ lấy từ bản đã lưu."
+        else:
+            raise archive_error
+        draws, history = parse_results(page, archived)
+        source = SOURCE
+    except (URLError, OSError, ValueError) as error:
+        if archived_draws is None:
+            raise
+        print(f"Trang kết quả lỗi, chuyển sang kho CSV: {error}", flush=True)
+        draws, history = results_from_archive(archived_draws)
+        notice = "Trang kết quả XSMB tạm không tải được, dữ liệu lấy từ kho lịch sử CSV."
+        source = HISTORY_SOURCE
+    return {"draws": draws, "history": history, "notice": notice,
+            "fetchedAt": datetime.now(timezone.utc).isoformat(), "source": source}
+
+
+def load_saved():
+    try:
+        saved = json.loads(SAVED_RESULTS.read_text(encoding="utf-8"))
+        if len(saved["draws"]) == WINDOW_SIZE and len(saved["history"]) == HISTORY_SIZE:
+            return saved
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def save_results(result):
+    try:
+        SAVED_RESULTS.parent.mkdir(exist_ok=True)
+        temporary = SAVED_RESULTS.with_suffix(".tmp")
+        temporary.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, SAVED_RESULTS)
+    except OSError as error:
+        print(f"Không lưu được bản dữ liệu: {error}", flush=True)
 
 
 class ResultsCache:
     def __init__(self):
-        self.data = None
+        self.data = load_saved()
         self.refresh_at = 0
-        self.stale = False
+        self.stale = self.data is not None
         self.lock = Lock()
 
     def get(self):
         with self.lock:
             if monotonic() >= self.refresh_at:
                 try:
-                    result = fetch_results()
+                    result = fetch_results(self.data)
                     if self.data and result["draws"][-1]["date"] < self.data["draws"][-1]["date"]:
                         raise ValueError("Nguồn đang trả về kỳ cũ hơn dữ liệu đã lưu.")
                     self.data = result
+                    save_results(result)
                     self.refresh_at = monotonic() + CACHE_SECONDS
                     self.stale = False
                 except (URLError, OSError, ValueError) as error:
