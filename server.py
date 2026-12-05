@@ -1,5 +1,7 @@
 """Serve ChayThu and synchronize complete Northern lottery draws."""
 import argparse
+import csv
+import io
 import json
 import re
 from datetime import date, datetime, timezone
@@ -13,6 +15,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 SOURCE = "https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html"
+HISTORY_SOURCE = "https://raw.githubusercontent.com/khiemdoan/vietnam-lottery-xsmb-analysis/refs/heads/main/data/xsmb.csv"
 TIERS = ("hx-db", *(f"hx-g{i}" for i in range(1, 8)))
 COUNTS = (1, 1, 2, 6, 4, 6, 3, 4)
 WIDTHS = (5, 5, 5, 5, 4, 4, 3, 2)
@@ -21,7 +24,7 @@ CACHE_SECONDS = 300
 RETRY_SECONDS = 30
 MAX_BYTES = 3_000_000
 WINDOW_SIZE = 100
-HOLDOUT_SIZE = 100
+HOLDOUT_SIZE = 1000
 CUTOFF_KY = 5
 HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1
 
@@ -115,7 +118,44 @@ class ArchiveParser(HTMLParser):
         self.history[day] = {"date": day, "tails": tails, "special": special[-2:]}
 
 
-def parse_results(html):
+def parse_csv_history(payload):
+    columns = ("special", "prize1", *(
+        f"prize{tier}_{index}"
+        for tier, count in enumerate(COUNTS[2:], start=2)
+        for index in range(1, count + 1)
+    ))
+    widths = tuple(width for count, width in zip(COUNTS, WIDTHS) for _ in range(count))
+    reader = csv.DictReader(io.StringIO(payload))
+    if not reader.fieldnames or not {"date", *columns}.issubset(reader.fieldnames):
+        raise ValueError("Kho CSV thiếu các cột kết quả.")
+    history = {}
+    for row in reader:
+        day = date.fromisoformat(row["date"]).isoformat()
+        numbers = [row[column] or "" for column in columns]
+        if day in history or not all(
+            re.fullmatch(rf"[0-9]{{1,{width}}}", number)
+            for number, width in zip(numbers, widths)
+        ):
+            raise ValueError(f"Kho CSV có kỳ trùng hoặc sai định dạng: {day}.")
+        tails = [number.zfill(2)[-2:] for number in numbers]
+        history[day] = {"date": day, "tails": tails, "special": tails[0]}
+    return history
+
+
+def merge_history(current, archived):
+    oldest = min(current)
+    overlap_end = min(max(current), max(archived, default=""))
+    current_overlap = {day for day in current if day <= overlap_end}
+    archive_overlap = {day for day in archived if oldest <= day <= overlap_end}
+    if not current_overlap or current_overlap != archive_overlap:
+        raise ValueError("Không nối được hai nguồn theo cùng lịch mở thưởng.")
+    for day in current_overlap:
+        if current[day] != archived[day]:
+            raise ValueError(f"Hai nguồn có kết quả khác nhau ở kỳ {day}.")
+    current.update({day: row for day, row in archived.items() if day < oldest})
+
+
+def parse_results(html, archived=None):
     detailed = ResultsParser()
     archive = ArchiveParser()
     for parser in (detailed, archive):
@@ -132,6 +172,8 @@ def parse_results(html):
             "tails": [number[-2:] for tier in prizes for number in tier],
             "special": prizes[0][0][-2:],
         }
+    if archived is not None:
+        merge_history(history, archived)
     ordered = sorted(history.values(), key=lambda entry: entry["date"])[-HISTORY_SIZE:]
     if len(ordered) != HISTORY_SIZE or any(
         row["date"] != draw["date"] for row, draw in zip(ordered[-WINDOW_SIZE:], draws)
@@ -140,13 +182,19 @@ def parse_results(html):
     return draws, ordered
 
 
-def fetch_results():
-    request = Request(SOURCE, headers={"User-Agent": "ChayThu/1.0 (lottery results dashboard)"})
+def fetch_text(url):
+    request = Request(url, headers={"User-Agent": "ChayThu/1.0 (lottery results dashboard)"})
     with urlopen(request, timeout=12) as response:
         payload = response.read(MAX_BYTES + 1)
         if len(payload) > MAX_BYTES:
             raise ValueError("Trang kết quả vượt quá giới hạn dung lượng.")
-        draws, history = parse_results(payload.decode(response.headers.get_content_charset() or "utf-8"))
+        return payload.decode(response.headers.get_content_charset() or "utf-8")
+
+
+def fetch_results():
+    page = fetch_text(SOURCE)
+    archived = parse_csv_history(fetch_text(HISTORY_SOURCE))
+    draws, history = parse_results(page, archived)
     return {"draws": draws, "history": history,
             "fetchedAt": datetime.now(timezone.utc).isoformat(), "source": SOURCE}
 

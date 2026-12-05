@@ -1,6 +1,6 @@
 # ChayThu
 
-Web app thống kê hai số cuối của xổ số miền Bắc. Máy chủ tải lịch sử từ [Hệ Thống Xổ Số](https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html). App dùng 204 kỳ đuôi số để kiểm thử và giữ đủ giải của 100 kỳ gần nhất cho phần tra cứu.
+Web app thống kê hai số cuối của xổ số miền Bắc. Máy chủ tải lịch sử từ [Hệ Thống Xổ Số](https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html). Các kỳ cũ hơn lấy từ [kho CSV XSMB](https://github.com/khiemdoan/vietnam-lottery-xsmb-analysis), sau khi đối chiếu ngày và kết quả trong phần giao nhau. App dùng 1.104 kỳ đuôi số để kiểm thử và giữ đủ giải của 100 kỳ gần nhất cho phần tra cứu.
 
 ## Chạy ứng dụng
 
@@ -19,7 +19,7 @@ Tần suất tính theo số kỳ có cặp xuất hiện ít nhất một lần
 - **Lý thuyết** giả định đuôi số đồng đều và độc lập.
 - **Tần suất làm trơn** dùng `(số kỳ xuất hiện + 25 × xác suất lý thuyết) / (số kỳ + 25)`.
 
-App tự chọn cách có Brier thấp hơn trên 30 kỳ cuối **bên trong** cửa sổ 100 kỳ, dùng cửa sổ mở rộng từ 66 đến 95 kỳ kết thúc tại T−5 cho từng dự báo nội bộ. Nếu bằng điểm, app dùng mốc lý thuyết. App kiểm thử cách tự chọn cùng hai phương án gốc trên 100 kỳ mục tiêu gần nhất. Kết quả thực tế của kỳ mục tiêu chỉ dùng để chấm điểm. Điểm Brier thấp hơn là tốt hơn.
+App tự chọn cách có Brier thấp hơn trên 30 kỳ cuối **bên trong** cửa sổ 100 kỳ, dùng cửa sổ mở rộng từ 66 đến 95 kỳ kết thúc tại T−5 cho từng dự báo nội bộ. Nếu bằng điểm, app dùng mốc lý thuyết. App kiểm thử cách tự chọn cùng hai phương án gốc trên 1.000 kỳ mục tiêu gần nhất. Kết quả thực tế của kỳ mục tiêu chỉ dùng để chấm điểm. Điểm Brier thấp hơn là tốt hơn.
 
 ## Kiểm tra trước khi mở PR
 

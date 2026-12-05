@@ -28,7 +28,7 @@ const {forecast, adaptiveForecast, parseHistory} =
 const PAIRS = Array.from({length: 100}, (_, i) => String(i).padStart(2, "0"));
 
 function makeHistory(makeTails) {
-  return Array.from({length: 204}, (_, i) => {
+  return Array.from({length: 1104}, (_, i) => {
     const tails = makeTails(i);
     return {
       date: new Date(Date.UTC(2026, 0, i + 1 + Number(i > 30))).toISOString().slice(0, 10),
@@ -80,7 +80,7 @@ function near(actual, expected) {
 
 test("history rejects insufficient, duplicate, unsorted and malformed draws", () => {
   const history = noisyHistory();
-  assert.equal(parseHistory(history).length, 204);
+  assert.equal(parseHistory(history).length, 1104);
   assert.throws(() => parseHistory(history.slice(1)));
   assert.throws(() => parseHistory([history[0], ...history.slice(0, -1)]));
   assert.throws(() => parseHistory(history.slice().reverse()));
@@ -90,10 +90,10 @@ test("history rejects insufficient, duplicate, unsorted and malformed draws", ()
   assert.throws(() => parseHistory([{...history[0], special: badSpecial}, ...history.slice(1)]));
 });
 
-test("all 100 historical targets and the next draw use exactly the t−5 training window", () => {
+test("all 1000 historical targets and the next draw use exactly the t−5 training window", () => {
   const history = noisyHistory();
   for (const special of [false, true]) {
-    for (let i = 104; i <= 204; i += 1) {
+    for (let i = 104; i <= 1104; i += 1) {
       const target = history[i];
       const result = forecast(history, target, special);
       const expected = history.slice(i - 104, i - 4);
@@ -126,7 +126,7 @@ test("adaptive model choice and daily Brier agree with independent rolling valid
   const choices = new Set();
   for (const history of independentData) {
     for (const special of [false, true]) {
-      for (const i of [104, 121, 203, 204]) {
+      for (const i of [104, 121, 1103, 1104]) {
         const result = adaptiveForecast(history, history[i], special);
         const training = history.slice(i - 104, i - 4);
         const choice = expectedModel(training, special);
@@ -153,7 +153,7 @@ test("adaptive model choice and daily Brier agree with independent rolling valid
 
 test("changing all outcomes after the cutoff cannot change estimates or model choice", () => {
   const history = noisyHistory();
-  for (const index of [104, 203, 204]) {
+  for (const index of [104, 1103, 1104]) {
     const modified = history.map((draw, i) =>
       i <= index - 5 ? draw : {...draw, tails: Array(27).fill("00"), special: "00"});
     for (const special of [false, true]) {
