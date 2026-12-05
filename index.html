@@ -117,6 +117,7 @@ const CUTOFF_KY = 5;
 const HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1;
 let onlineDraws = [];
 let manualOverride = false;
+let dateTouched = false;
 const backtestCache = new Map();
 
 function pairCounts(draw, special) {
@@ -251,6 +252,11 @@ function renderForecast() {
   byId("predictions").hidden = false;
 }
 
+// Until the user picks a date, point the lookup at the latest draw that has results.
+function showLatestDate() {
+  if (!dateTouched && draws.length) byId("date").value = draws.at(-1).date;
+}
+
 function localDate(date) {
   return date.split("-").reverse().join("/");
 }
@@ -262,7 +268,8 @@ function renderOnlineStatus(payload) {
     dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh"
   }).format(new Date(payload.fetchedAt));
   byId("prediction-status").textContent =
-    (payload.stale ? "Nguồn tạm thời không phản hồi. Đang dùng bản đã lưu. " : "") +
+    (payload.stale ? "Nguồn tạm thời không phản hồi. Đang dùng bản đã lưu. " :
+      payload.notice ? payload.notice + " " : "") +
     onlineDraws.length + " kỳ từ " + first + " đến " + latest + ". Đồng bộ lần cuối " + refreshed + " (giờ Việt Nam).";
 }
 
@@ -299,6 +306,7 @@ async function synchronize() {
     if (!manualOverride) {
       draws = imported;
       byId("status").textContent = "Tra cứu đang dùng 100 kỳ đã đồng bộ.";
+      showLatestDate();
     }
     showTargets();
     renderOnlineStatus(payload);
@@ -379,12 +387,15 @@ function render() {
 
   const selected = draws.find((draw) => draw.date === date);
   const hits = selected ? matches(selected, pair, special) : [];
+  const latest = draws.length ? " Kỳ gần nhất có kết quả: " + localDate(draws.at(-1).date) + "." : "";
   byId("selected").textContent = selected
     ? (hits.length ? "Ngày đã chọn có " + pair + " ở " + hits.join(", ") + "." : "Ngày đã chọn không có " + pair + " trong phạm vi đã chọn.")
-    : "Chưa có kết quả cho ngày đã chọn trong tệp đã nhập.";
+    : "Chưa có kết quả cho ngày đã chọn trong " +
+      (manualOverride ? "dữ liệu đã nhập." : "dữ liệu đã đồng bộ.") + latest;
 }
 
 byId("date").value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+byId("date").addEventListener("input", () => { dateTouched = true; });
 byId("filters").addEventListener("input", () => { render(); renderForecast(); });
 byId("forecast-target").addEventListener("change", renderForecast);
 byId("refresh").addEventListener("click", synchronize);
@@ -400,6 +411,7 @@ byId("file").addEventListener("change", async (event) => {
     manualOverride = true;
     draws = imported;
     byId("status").textContent = "Đã nhập " + draws.length + " kỳ.";
+    showLatestDate();
     render();
   } catch (error) {
     if (version !== importVersion) return;

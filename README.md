@@ -10,6 +10,8 @@ Cần Python 3.10 trở lên và kết nối HTTPS từ máy chủ tới nguồn
 python server.py
 ```
 
+Nếu trang kết quả lỗi hoặc đổi giao diện, máy chủ lấy toàn bộ dữ liệu từ kho CSV. Nếu kho CSV lỗi, máy chủ dùng phần lịch sử của lần đồng bộ thành công gần nhất. Bản này lưu trong `data/last-results.json`, nên sau khi khởi động lại vẫn có dữ liệu để hiển thị dù cả hai nguồn đều lỗi. Trang web ghi rõ khi đang dùng nguồn dự phòng hoặc bản đã lưu.
+
 Mở `http://localhost:3000`. Trên điện thoại cùng mạng Wi-Fi, dùng địa chỉ của máy chạy và cổng 3000. Để truy cập ngoài mạng đó, đặt ứng dụng trên máy chủ có HTTPS.
 
 ## Dự báo và kiểm thử
