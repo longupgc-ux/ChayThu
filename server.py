@@ -2,18 +2,17 @@
 import argparse
 import json
 import re
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 from time import monotonic
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-SOURCE = "https://hethongxoso.com/so-ket-qua-xsmb-100-ngay.html"
+SOURCE = "https://hethongxoso.com/so-ket-qua-xsmb-200-ngay.html"
 TIERS = ("hx-db", *(f"hx-g{i}" for i in range(1, 8)))
 COUNTS = (1, 1, 2, 6, 4, 6, 3, 4)
 WIDTHS = (5, 5, 5, 5, 4, 4, 3, 2)
@@ -22,8 +21,9 @@ CACHE_SECONDS = 300
 RETRY_SECONDS = 30
 MAX_BYTES = 3_000_000
 WINDOW_SIZE = 100
-HOLDOUT_SIZE = 5
-MAX_LOOKBACK_DAYS = 15
+HOLDOUT_SIZE = 50
+CUTOFF_KY = 5
+HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1
 
 
 class ResultsParser(HTMLParser):
@@ -64,49 +64,91 @@ class ResultsParser(HTMLParser):
             self.tier = None
 
 
+class ArchiveParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.history = {}
+        self.table = False
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.table = "hx-tbl" in (dict(attrs).get("class") or "").split()
+        if self.table and tag == "tr":
+            self.row = []
+        if self.row is not None and tag == "td":
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append("".join(self.cell).strip())
+            self.cell = None
+        if tag == "tr" and self.row is not None:
+            if len(self.row) == 4:
+                self.add_draw(*self.row)
+            self.row = None
+        if tag == "table":
+            self.table = False
+            self.row = None
+            self.cell = None
+
+    def add_draw(self, label, special, first, values):
+        match = re.search(r"[0-9]{2}/[0-9]{2}/[0-9]{4}$", label)
+        tails = values.split()
+        if not match or len(tails) != sum(COUNTS) or not all(
+            re.fullmatch(r"[0-9]{2}", tail) for tail in tails
+        ):
+            return
+        if not all(re.fullmatch(r"[0-9]{5}", number) for number in (special, first)):
+            return
+        if tails[:2] != [special[-2:], first[-2:]]:
+            return
+        try:
+            day = datetime.strptime(match[0], "%d/%m/%Y").date().isoformat()
+        except ValueError:
+            return
+        self.history[day] = {"date": day, "tails": tails, "special": special[-2:]}
+
+
 def parse_results(html):
-    parser = ResultsParser()
-    parser.feed(html)
-    parser.close()
-    return parser.draws
+    detailed = ResultsParser()
+    archive = ArchiveParser()
+    for parser in (detailed, archive):
+        parser.feed(html)
+        parser.close()
+    draws = sorted(detailed.draws.values(), key=lambda draw: draw["date"])[-WINDOW_SIZE:]
+    if len(draws) < WINDOW_SIZE:
+        raise ValueError(f"Nguồn chỉ trả về {len(draws)} kỳ đầy đủ.")
+    history = archive.history
+    for draw in draws:
+        prizes = draw["prizes"]
+        history[draw["date"]] = {
+            "date": draw["date"],
+            "tails": [number[-2:] for tier in prizes for number in tier],
+            "special": prizes[0][0][-2:],
+        }
+    ordered = sorted(history.values(), key=lambda entry: entry["date"])[-HISTORY_SIZE:]
+    if len(ordered) != HISTORY_SIZE or any(
+        row["date"] != draw["date"] for row, draw in zip(ordered[-WINDOW_SIZE:], draws)
+    ):
+        raise ValueError("Nguồn chưa có đủ lịch sử để kiểm thử đúng cửa sổ.")
+    return draws, ordered
 
 
-def fetch_page(url):
-    request = Request(url, headers={"User-Agent": "ChayThu/1.0 (lottery results dashboard)"})
+def fetch_results():
+    request = Request(SOURCE, headers={"User-Agent": "ChayThu/1.0 (lottery results dashboard)"})
     with urlopen(request, timeout=12) as response:
         payload = response.read(MAX_BYTES + 1)
         if len(payload) > MAX_BYTES:
             raise ValueError("Trang kết quả vượt quá giới hạn dung lượng.")
-        return parse_results(payload.decode(response.headers.get_content_charset() or "utf-8"))
-
-
-def fetch_draw(day):
-    url = f"https://hethongxoso.com/xsmb-{day:%d-%m-%Y}.html"
-    try:
-        return fetch_page(url).get(day.isoformat())
-    except HTTPError as error:
-        if error.code == 404:
-            return None
-        raise
-
-
-def fetch_results():
-    newest = fetch_page(SOURCE)
-    if len(newest) < WINDOW_SIZE:
-        raise ValueError(f"Nguồn chỉ trả về {len(newest)} kỳ đầy đủ.")
-    latest_dates = sorted(newest)[-WINDOW_SIZE:]
-    oldest = date.fromisoformat(latest_dates[0])
-    older = []
-    with ThreadPoolExecutor(max_workers=HOLDOUT_SIZE) as executor:
-        for offset in range(1, MAX_LOOKBACK_DAYS + 1, HOLDOUT_SIZE):
-            days = [oldest - timedelta(days=i) for i in range(offset, offset + HOLDOUT_SIZE)]
-            older.extend(draw for draw in executor.map(fetch_draw, days) if draw)
-            if len(older) >= HOLDOUT_SIZE:
-                break
-    if len(older) < HOLDOUT_SIZE:
-        raise ValueError("Nguồn chưa có đủ 5 kỳ bổ sung cho kiểm thử.")
-    draws = list(reversed(older[:HOLDOUT_SIZE])) + [newest[day] for day in latest_dates]
-    return {"draws": draws, "fetchedAt": datetime.now(timezone.utc).isoformat(), "source": SOURCE}
+        draws, history = parse_results(payload.decode(response.headers.get_content_charset() or "utf-8"))
+    return {"draws": draws, "history": history,
+            "fetchedAt": datetime.now(timezone.utc).isoformat(), "source": SOURCE}
 
 
 class ResultsCache:

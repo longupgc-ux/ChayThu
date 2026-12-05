@@ -41,8 +41,8 @@ h2{margin:0 0 8px;font-size:1.3rem}
 <h2 id="prediction-heading">Dự báo và kiểm thử theo kỳ</h2>
 <button type="button" id="refresh">Đồng bộ kết quả</button>
 </header>
-<p id="prediction-status" role="status">Đang tải 100 kỳ mới nhất…</p>
-<p><a href="https://hethongxoso.com/so-ket-qua-xsmb-100-ngay.html">Nguồn kết quả XSMB</a> · Áp dụng phạm vi giải đã chọn bên dưới.</p>
+<p id="prediction-status" role="status">Đang tải dữ liệu cho 50 kỳ kiểm thử…</p>
+<p><a href="https://hethongxoso.com/so-ket-qua-xsmb-200-ngay.html">Nguồn kết quả XSMB</a> · Áp dụng phạm vi giải đã chọn bên dưới.</p>
 <div id="predictions" hidden>
 <label>Kỳ dự báo <select id="forecast-target"></select></label>
 <p id="training-window" aria-live="polite"></p>
@@ -58,7 +58,7 @@ h2{margin:0 0 8px;font-size:1.3rem}
 <details>
 <summary>Cách tính và kiểm thử</summary>
 <p>Mỗi cặp được tính tối đa một lần mỗi kỳ. Ước lượng kết hợp tần suất trong 100 kỳ với mốc lý thuyết có trọng số tương đương 25 kỳ.</p>
-<p>Chọn một trong 5 kỳ đã quay để xem dự báo tính từ tối đa 100 kỳ ngay trước ngày đó, rồi đối chiếu với kết quả thực tế. Điểm Brier là sai số bình phương trung bình trên 100 cặp. Điểm càng thấp càng tốt.</p>
+<p>Chọn một trong 50 kỳ đã quay để đối chiếu dự báo với kết quả thực tế. Mỗi dự báo dùng đủ 100 kỳ, kết thúc tại kỳ mở thưởng thứ 5 trước kỳ được chọn. Điểm Brier là sai số bình phương trung bình trên 100 cặp. Điểm càng thấp càng tốt.</p>
 </details>
 </div>
 </section>
@@ -110,13 +110,15 @@ let importVersion = 0;
 
 const PRIOR_KY = 25;
 const WINDOW_SIZE = 100;
-const HOLDOUT_SIZE = 5;
+const HOLDOUT_SIZE = 50;
+const CUTOFF_KY = 5;
+const HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1;
 let onlineDraws = [];
 let manualOverride = false;
 
 function pairCounts(draw, special) {
-  const prizes = special ? draw.prizes[0] : draw.prizes.flat();
-  return new Set(prizes.map((prize) => Number(prize.slice(-2))));
+  const tails = special ? [draw.special] : draw.tails;
+  return new Set(tails.map(Number));
 }
 
 function estimate(count, total, baseline) {
@@ -125,7 +127,9 @@ function estimate(count, total, baseline) {
 
 function forecast(draws, target, special) {
   const baseline = 1 - 0.99 ** (special ? 1 : 27);
-  const training = draws.filter((draw) => !target || draw.date < target.date).slice(-WINDOW_SIZE);
+  const targetIndex = target ? draws.indexOf(target) : draws.length;
+  const end = targetIndex - CUTOFF_KY + 1;
+  const training = draws.slice(end - WINDOW_SIZE, end);
   const counts = Array(100).fill(0);
   for (const draw of training) {
     for (const pair of pairCounts(draw, special)) counts[pair] += 1;
@@ -165,12 +169,12 @@ function showTargets() {
 }
 
 function renderForecast() {
-  if (onlineDraws.length < WINDOW_SIZE) return;
+  if (onlineDraws.length !== HISTORY_SIZE) return;
   const special = byId("scope").value === "special";
   const target = onlineDraws.find((draw) => draw.date === byId("forecast-target").value);
   const {ranked, baseline, training, modelScore, baselineScore} = forecast(onlineDraws, target, special);
   byId("training-window").textContent = "Dữ liệu tính từ " + localDate(training[0].date) +
-    " đến " + localDate(training.at(-1).date) + " · " + training.length + " kỳ.";
+    " đến " + localDate(training.at(-1).date) + " · " + training.length + " kỳ · Chốt tại T−" + CUTOFF_KY + ".";
   byId("actual-heading").hidden = !target;
   byId("ranking").replaceChildren(...ranked.map((row) => {
     const tr = document.createElement("tr");
@@ -188,7 +192,7 @@ function renderForecast() {
     : "";
   const evaluated = onlineDraws.slice(-HOLDOUT_SIZE).map((draw) => forecast(onlineDraws, draw, special));
   const mean = (field) => evaluated.reduce((total, result) => total + result[field], 0) / evaluated.length;
-  byId("backtest").textContent = "Brier trung bình 5 kỳ · Ước lượng " + number.format(mean("modelScore")) +
+  byId("backtest").textContent = "Brier trung bình " + evaluated.length + " kỳ · Ước lượng " + number.format(mean("modelScore")) +
     " · Lý thuyết " + number.format(mean("baselineScore"));
   byId("predictions").hidden = false;
 }
@@ -208,22 +212,37 @@ function renderOnlineStatus(payload) {
     onlineDraws.length + " kỳ từ " + first + " đến " + latest + ". Đồng bộ lần cuối " + refreshed + " (giờ Việt Nam).";
 }
 
+function parseHistory(rows) {
+  if (!Array.isArray(rows) || rows.length !== HISTORY_SIZE) {
+    throw new Error("Máy chủ chưa trả đủ lịch sử kiểm thử.");
+  }
+  const pair = /^[0-9]{2}$/;
+  if (!rows.every((row, index) => validDate(row?.date) &&
+      (!index || rows[index - 1].date < row.date) &&
+      Array.isArray(row.tails) && row.tails.length === 27 &&
+      row.tails.every((tail) => typeof tail === "string" && pair.test(tail)) &&
+      row.special === row.tails[0])) {
+    throw new Error("Lịch sử có kỳ sai định dạng hoặc sai thứ tự.");
+  }
+  return rows;
+}
+
 async function synchronize() {
   const button = byId("refresh");
   if (button.disabled) return;
   button.disabled = true;
-  byId("prediction-status").textContent = "Đang đồng bộ 100 kỳ gần nhất…";
+  byId("prediction-status").textContent = "Đang đồng bộ dữ liệu cho 50 kỳ kiểm thử…";
   try {
     const response = await fetch("./api/results", {cache: "no-store", signal: AbortSignal.timeout(55000)});
     if (!response.ok) throw new Error("Nguồn hiện không tải được.");
     const payload = await response.json();
     const imported = parseDraws(JSON.stringify(payload.draws));
-    if (imported.length !== WINDOW_SIZE + HOLDOUT_SIZE || !Number.isFinite(Date.parse(payload.fetchedAt))) {
+    if (imported.length !== WINDOW_SIZE || !Number.isFinite(Date.parse(payload.fetchedAt))) {
       throw new Error("Máy chủ chưa trả đủ dữ liệu dự báo và kiểm thử.");
     }
-    onlineDraws = imported;
+    onlineDraws = parseHistory(payload.history);
     if (!manualOverride) {
-      draws = onlineDraws.slice(-WINDOW_SIZE);
+      draws = imported;
       byId("status").textContent = "Tra cứu đang dùng 100 kỳ đã đồng bộ.";
     }
     showTargets();
