@@ -1,8 +1,8 @@
 # ChayThu
 
-Web app thống kê hai số cuối của kết quả xổ số miền Bắc. Trình duyệt tự yêu cầu dữ liệu khi mở trang và khi kết nối mạng trở lại. Máy chủ đồng bộ từ [Hệ Thống Xổ Số](https://hethongxoso.com/so-ket-qua-xsmb-200-ngay.html), giữ 100 kết quả đầy đủ để tra cứu và 154 kỳ đuôi số cho dự báo. Bản đồng bộ thành công được giữ trong bộ nhớ 5 phút trước khi yêu cầu lại nguồn.
+Web app thống kê hai số cuối của xổ số miền Bắc. Máy chủ tải lịch sử từ [Hệ Thống Xổ Số](https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html). App dùng 204 kỳ đuôi số để kiểm thử và giữ đủ giải của 100 kỳ gần nhất cho phần tra cứu.
 
-## Chạy
+## Chạy ứng dụng
 
 Cần Python 3.10 trở lên và kết nối HTTPS từ máy chủ tới nguồn dữ liệu.
 
@@ -10,8 +10,24 @@ Cần Python 3.10 trở lên và kết nối HTTPS từ máy chủ tới nguồn
 python server.py
 ```
 
-Mở `http://localhost:3000` từ máy chạy. Trên điện thoại cùng mạng Wi-Fi, dùng địa chỉ IP của máy chạy và cổng 3000. Muốn dùng ngoài mạng đó, đặt ứng dụng trên máy chủ có HTTPS. Trang và API chạy chung cổng.
+Mở `http://localhost:3000`. Trên điện thoại cùng mạng Wi-Fi, dùng địa chỉ của máy chạy và cổng 3000. Để truy cập ngoài mạng đó, đặt ứng dụng trên máy chủ có HTTPS.
 
-## Cách tính
+## Dự báo và kiểm thử
 
-Xếp hạng theo số kỳ xuất hiện ít nhất một lần. Ước lượng cho mỗi cặp dùng công thức `(số kỳ xuất hiện + 25 × xác suất lý thuyết) / (số kỳ + 25)`. Mốc lý thuyết giả định các đuôi đều và độc lập. Chọn một trong 50 kỳ đã quay để xem tần suất và xác suất của từng cặp, sau đó đối chiếu với kết quả thực tế. Với mục tiêu ở vị trí T, cửa sổ gồm 100 kỳ từ T−104 đến T−5, tính theo kỳ mở thưởng. Bốn kỳ T−4 đến T−1 nằm ngoài cửa sổ. Quy tắc này cũng áp dụng cho kỳ tiếp theo. Bảng hiển thị điểm Brier theo kỳ và trung bình 50 kỳ.
+Tần suất tính theo số kỳ có cặp xuất hiện ít nhất một lần. Một dự báo cho kỳ T dùng 100 kỳ từ T−104 đến T−5, tính theo thứ tự mở thưởng. Kỳ tiếp theo dùng cùng mốc. Với mỗi phạm vi giải, app so hai cách tính:
+
+- **Lý thuyết** giả định đuôi số đồng đều và độc lập.
+- **Tần suất làm trơn** dùng `(số kỳ xuất hiện + 25 × xác suất lý thuyết) / (số kỳ + 25)`.
+
+App tự chọn cách có Brier thấp hơn trên 30 kỳ cuối **bên trong** cửa sổ 100 kỳ, dùng cửa sổ mở rộng từ 66 đến 95 kỳ kết thúc tại T−5 cho từng dự báo nội bộ. Nếu bằng điểm, app dùng mốc lý thuyết. App kiểm thử cách tự chọn cùng hai phương án gốc trên 100 kỳ mục tiêu gần nhất. Kết quả thực tế của kỳ mục tiêu chỉ dùng để chấm điểm. Điểm Brier thấp hơn là tốt hơn.
+
+## Kiểm tra trước khi mở PR
+
+Cần thêm Node.js 20 trở lên. Chạy bộ kiểm tra hoặc bật hook cho clone hiện tại:
+
+```sh
+sh scripts/check.sh
+git config core.hooksPath .githooks
+```
+
+Hook pre-commit kiểm tra nội dung đã đưa vào staging. Workflow GitHub Actions chạy cùng bộ kiểm tra. Để GitHub bắt buộc qua cổng trước khi merge, cấu hình ruleset của nhánh `main` yêu cầu pull request và status check của workflow.

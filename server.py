@@ -12,7 +12,7 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-SOURCE = "https://hethongxoso.com/so-ket-qua-xsmb-200-ngay.html"
+SOURCE = "https://hethongxoso.com/so-ket-qua-xsmb-300-ngay.html"
 TIERS = ("hx-db", *(f"hx-g{i}" for i in range(1, 8)))
 COUNTS = (1, 1, 2, 6, 4, 6, 3, 4)
 WIDTHS = (5, 5, 5, 5, 4, 4, 3, 2)
@@ -21,7 +21,7 @@ CACHE_SECONDS = 300
 RETRY_SECONDS = 30
 MAX_BYTES = 3_000_000
 WINDOW_SIZE = 100
-HOLDOUT_SIZE = 50
+HOLDOUT_SIZE = 100
 CUTOFF_KY = 5
 HISTORY_SIZE = WINDOW_SIZE + HOLDOUT_SIZE + CUTOFF_KY - 1
 
