@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 18, gộp #63, mở #64 và #65).
+Cập nhật: 07/12/2026 (lần 19, gộp #64 và #65).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`), #63 (`963c4f8`). Chờ duyệt: #64 (căn giữa "Kính gửi" Công văn), #65 (đợt 7). #64 và #65 cùng thêm kiểm thử vào cuối `tests/regression.test.cjs`: gộp cái sau cần gộp `main` vào nhánh, giữ cả hai phía.
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`), #63 (`963c4f8`). #64 (`b60dd0a`), #65 (`2479c8a`, 144/144 kiểm thử đạt trên `main`). Việc tiếp theo (chờ chủ dự án duyệt): đợt 8 N4, T5; đợt 9 T1, T2.
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -116,8 +116,8 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#61](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/61) | `fix/nhom12-docx` / `f18b12f` | `docx.js`, `import-parse.js`, `app.js`, kiểm thử, `tests/fixtures/ke-hoach-so-tu-dong.docx` | Đợt 5: T2 số tự động Word (numbering.xml); T3, T5 `splitColumns` tách cột cuối văn bản theo Tab/khoảng trắng trước khi gộp khoảng trắng | 138/138 |
 | [#62](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/62) | `fix/nhom13-vv-o-gop` / `79ec85c` | `import-parse.js`, `docx.js`, kiểm thử, `tests/fixtures/bang-tong-cong-gop.docx` | Đợt 6 (lần 5): N1 V/v nhiều dòng (`subjectLines`); N2 ô gộp ngang ở hàng số liệu không nhân bản (sửa lỗi do #60) | 140/140 |
 | [#63](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/63) | `fix/the-thuc-phan-dau` / `cc6aa28` | `app.js`, `export-word.js`, `style.css`, `docx.js`, `docs/doi-chieu-nd30.md`, kiểm thử | Theo nhận xét chủ dự án: cơ quan ban hành 13, Quốc hiệu 13 (một dòng, ô 9,8 cm; ô cơ quan 6,2 cm), Tiêu ngữ 14, địa danh 14; đường kẻ sát chữ; khung bản gốc Word giữ thụt lề | 142/142 |
-| [#64](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/64) | `fix/kinh-gui-canh-giua` / `fbfb53b` | `app.js`, `docs/doi-chieu-nd30.md`, kiểm thử | Công văn gửi một nơi căn giữa "Kính gửi" (chủ dự án chọn) | 143/143 |
-| [#65](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/65) | `fix/nhom14-khoi-ky` / `a6a8d91` | `app.js`, kiểm thử | Đợt 7 (N3, T3 lần 5): văn bản cơ quan khác không lấy người ký/Nơi nhận Hồ sơ; Biên bản không tự thêm Nơi nhận; báo "Chưa đọc được khối ký" | 143/143 |
+| [#64](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/64) | `fix/kinh-gui-canh-giua` / `fbfb53b` | `app.js`, `docs/doi-chieu-nd30.md`, kiểm thử | Công văn gửi một nơi căn giữa "Kính gửi" (chủ dự án chọn) | 143/143, đã gộp `b60dd0a` |
+| [#65](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/65) | `fix/nhom14-khoi-ky` / `a6a8d91` | `app.js`, kiểm thử | Đợt 7 (N3, T3 lần 5): văn bản cơ quan khác không lấy người ký/Nơi nhận Hồ sơ; Biên bản không tự thêm Nơi nhận; báo "Chưa đọc được khối ký" | 144/144 sau khi gộp main, đã gộp `2479c8a` |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
