@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026.
+Cập nhật: 07/12/2026 (lần 2, sau khi mở PR #52).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `4a98b90` (sau PR #47). Có 3 PR mới đang chờ duyệt gộp (#49, #50, #51).
+- Main hiện tại: `4a98b90` (sau PR #47). Có 4 PR đang chờ duyệt gộp (#49, #50, #51, #52).
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -104,6 +104,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#49](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/49) | `fix/nhom1-soan-nhap` / `b708230` | `app.js`, `import-parse.js`, `pdf-import.mjs` | Bỏ "V/v" lặp; trích yếu TXT không có dòng trống; tách Nơi nhận khi OCR mất hết dấu "-"; đổi Công văn sang loại khác giữ ký hiệu cơ quan đã gõ | 107/107 |
 | [#50](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/50) | `fix/nhom2-bang-pdf` / `1237a18` | `table-layout.mjs`, `pdf-import.mjs` | Tiêu đề 2 tầng (ô trùm nhiều cột); hàng nhóm A, B; bảng vắt qua hai trang (thêm `carry` và hàm `joinPages`, tách hàm `grow`) | 106/106 |
 | [#51](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/51) | `fix/nhom3-giao-dien` / `31d38a8` | `app.js`, `style.css`, kiểm thử | Khung ≤ 1050 px; căn giữa ô số ở bản xem trước; Hồ sơ mặc định để trống (chủ dự án đã quyết định) | 106/106 |
+| [#52](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/52) | `fix/nhom4-ocr-duong-ke` / `58bd450` | `pdf-import.mjs`, kiểm thử | Mục 1 bước 1: xóa đường kẻ bảng khỏi ảnh trước OCR (`eraseRules`), bỏ "\|" do OCR đọc nét kẻ (`stripRules`) | 106/106 |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
@@ -120,7 +121,9 @@ Ghi chú về các PR này:
 Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/48). Các mục #49–#51 đã sửa không liệt kê lại ở đây.
 
 **Nhập ảnh / PDF quét (ưu tiên cao nhất, đang 5,5 điểm):**
-1. Bảng kẻ ô trong ảnh: Tesseract đọc đường kẻ thành "|" nên bảng bị bỏ qua. Cần lọc ký tự này trước khi dựng bảng.
+1. Bảng kẻ ô trong ảnh.
+   - **Bước 1 xong (#52):** nguyên nhân thật là chế độ phân vùng mặc định của Tesseract bỏ luôn chữ trong ô có đường kẻ. Nay xóa đường kẻ trước khi nhận dạng: đọc lại đủ chữ, số (trước đó mất cả bảng).
+   - **Bước 2 (làm sau khi gộp #50):** dựng bảng theo tọa độ đường kẻ trong `table-layout.mjs`: tách ô theo đường kẻ dọc (hai ô sát nhau đang bị gộp) và nhận hàng theo đường kẻ ngang (bảng lề ô rộng có hàng cách nhau > 3 lần chiều cao chữ, đang bị coi là hết bảng). Cho `eraseRules` trả về vị trí các đường kẻ để dùng ở bước này.
 2. Bảng trong ảnh dày đặc nhận dạng kém. PDF quét có bảng sang trang (`quet_sang_trang.pdf`) chưa được dựng, dù mã nối trang đã chạy cho cả luồng OCR.
 3. Biên bản hai người ký hai bên (THƯ KÝ / CHỦ TRÌ) chưa tách được; Word có lúc lặp chữ "THƯ KÝ".
 4. Chữ rác của OCR thành một mục Nơi nhận ("- HN"); chữ đọc sai trong Nơi nhận ("ĐBND huyện (đề bi)").
@@ -143,7 +146,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 **Thủ tục:**
 
-12. Gộp #49 → #50 → #51 khi được duyệt, rồi kiểm tra lại trên `main`.
+12. Gộp #49 → #50 → #51 → #52 khi được duyệt, rồi kiểm tra lại trên `main`. #52 xung đột nhỏ với #50 ở `pdf-import.mjs` (hàm `recognize`, nhánh ảnh) và cuối tệp kiểm thử.
 13. Sau khi gộp: cập nhật issue #48 (đánh dấu các mục bảng 1, 3 và mục 11 đã xong), cập nhật bảng cấu trúc mã trong `README.md` (thiếu `table-layout.mjs`).
 14. Cho tác nhân văn thư dùng thử lần 4 trên `main` mới để chấm lại điểm.
 
