@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 12, gộp #59, mở #60 — đợt 4).
+Cập nhật: 07/12/2026 (lần 13, gộp #60, mở #61 — đợt 5, đợt cuối).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`). Chờ duyệt: #60 (đợt 4: bảng).
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`). Chờ duyệt: #61 (đợt 5: Word/TXT).
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -113,6 +113,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#58](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/58) | `fix/nhom9-phan-dau` / `6a5cc47` | `import-parse.js`, kiểm thử | Đợt 2: N3 số ký hiệu có dấu cách, T4 trích yếu ≤250 ký tự, N2 dòng 2 V/v trước Quốc hiệu (PDF), N6 Tiêu ngữ đọc sai dấu | 129/129 |
 | [#59](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/59) | `fix/nhom10-so-nghi-sai` / `3f625d8` | `table-layout.mjs`, `app.js`, kiểm thử | Đợt 3 (N5): `auditTable` báo số sai cách viết kiểu VN và cột lệch dòng Tổng cộng trong khung nhắc vàng | 133/133 |
 | [#60](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/60) | `fix/nhom11-bang` / `5ba3f6b` | `docx.js`, `table-layout.mjs`, kiểm thử, `tests/fixtures/bang-o-gop.docx` | Đợt 4: N4 ô gộp Word (gridSpan, vMerge, tiêu đề 2 tầng); T1 tiêu đề cột số canh phải, STT 2 chữ số trong PDF | 135/135 |
+| [#61](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/61) | `fix/nhom12-docx` / `f18b12f` | `docx.js`, `import-parse.js`, `app.js`, kiểm thử, `tests/fixtures/ke-hoach-so-tu-dong.docx` | Đợt 5: T2 số tự động Word (numbering.xml); T3, T5 `splitColumns` tách cột cuối văn bản theo Tab/khoảng trắng trước khi gộp khoảng trắng | 138/138 |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
@@ -157,7 +158,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 12. ~~Gộp #49 → #56~~ (xong).
 13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
-15. Thứ tự sửa đã thống nhất với chủ dự án: đợt 1 N1 (#57, đã gộp) → đợt 2 N3, N2, N6, T4 (#58, đã gộp) → đợt 3 N5 (#59, đã gộp) → đợt 4 N4, T1 (#60) → đợt 5 T2, T3, T5 (DOCX).
+15. Thứ tự sửa đã thống nhất với chủ dự án: đợt 1 N1 (#57, đã gộp) → đợt 2 N3, N2, N6, T4 (#58, đã gộp) → đợt 3 N5 (#59, đã gộp) → đợt 4 N4, T1 (#60, đã gộp) → đợt 5 T2, T3, T5 (#61). Còn lại sau 5 đợt: các lỗi nhẹ L1–L7, T6–T9 (xem docs/dung-thu-lan-4.md); đề xuất dùng thử lần 5 sau khi gộp #61.
 14. ~~Văn thư dùng thử lần 4~~ (xong 07/12/2026): xem [docs/dung-thu-lan-4.md](docs/dung-thu-lan-4.md). Điểm: Xuất Word 8; Nhập Word/TXT 6,5; Soạn mới 7,5; Nhập PDF 6,5; Giao diện 7,5; Nhập ảnh 6. Ưu tiên tiếp: N1 (tự chèn "KT." từ Hồ sơ), N2/N3/N6/T4 (rơi chữ phần đầu), N4/T1 (bảng).
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
