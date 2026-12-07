@@ -1,0 +1,160 @@
+# HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
+
+Cập nhật: 07/12/2026.
+- Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
+- Main hiện tại: `4a98b90` (sau PR #47). Có 3 PR mới đang chờ duyệt gộp (#49, #50, #51).
+- Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
+
+---
+
+## 1. Tổng quan
+
+Ứng dụng web soạn và chuẩn hóa văn bản hành chính theo **Nghị định 30/2020/NĐ-CP**. Đặc điểm:
+- Giao diện tiếng Việt.
+- Chạy hoàn toàn trên trình duyệt, không có máy chủ xử lý, không có cơ sở dữ liệu.
+- Văn bản, ảnh chữ ký và Hồ sơ cơ quan không gửi đi đâu. Hồ sơ lưu ở `localStorage` của trình duyệt (khóa `coQuanVanBan`).
+- Không cần biên dịch. Chỉ cần phục vụ thư mục qua HTTP: `python3 -m http.server 8000`, rồi mở http://localhost:8000.
+
+## 2. Kiến trúc
+
+```
+index.html + style.css      Giao diện (4 màn: Chuẩn hóa, Soạn mới, Thư viện mẫu, Hồ sơ cơ quan)
+        │
+      app.js                Luồng chính: Hồ sơ, 7 mẫu văn bản, dựng bản xem trước (DOM),
+        │                   nhập tệp → chuẩn hóa → thông báo/khung nhắc → chuyển sang soạn
+        ├── docx.js         Đọc DOCX: chữ, bảng, ảnh, dựng lại bố cục bản gốc (readWord)
+        ├── pdf-import.mjs  PDF có lớp chữ (PDF.js) và ảnh/trang quét (Tesseract OCR tiếng Việt):
+        │     │             gom chữ thành dòng theo tọa độ, tách cột Nơi nhận / khối ký
+        │     └── table-layout.mjs  Dựng lại bảng số liệu từ tọa độ chữ
+        ├── import-parse.js Tách thể thức (Quốc hiệu, số ký hiệu, ngày, tên loại, trích yếu,
+        │                   Nơi nhận, người ký) khỏi chữ nhập; hàm thuần, chạy được cả trong Node
+        └── export-word.js  Dựng tệp DOCX (zip.js) từ chính bản xem trước, đúng Phụ lục I NĐ 30
+vendor/                     zip.js, PDF.js, Tesseract + dữ liệu tiếng Việt (kèm sẵn, không tải mạng)
+docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể thức với Nghị định 30
+```
+
+**Luồng nhập tệp:** tệp → `readWord` / `extractText` (PDF, ảnh) / đọc TXT → `parseImported(text, {reflow})` (`reflow` = true với PDF/ảnh để nối dòng bị ngắt theo bề rộng trang) → `page()` dựng bản xem trước → `export-word.js` xuất Word.
+
+**Dựng bảng (`table-layout.mjs`):**
+- **Định dạng bảng trong chữ:** mỗi hàng một dòng dạng `| ô | ô |`.
+- **Nhận diện bảng:** một vùng được dựng thành bảng khi có hàng tiêu đề tách riêng và các cột số thẳng hàng.
+- **Ảnh mất tiêu đề:** lấy hàng số liệu đầu tiên làm mốc cột, luôn chèn một hàng tiêu đề (để trống nếu không đọc được).
+- **Ô kém tin cậy:** ô có độ tin cậy OCR < 80 được ghi vào `numericReview` để hiện ở khung nhắc vàng `#numeric-review`.
+
+**Kiểm thử:**
+- **Hai tệp kiểm thử:**
+  - `tests/import-parse.test.cjs`: kiểm thử đơn vị.
+  - `tests/regression.test.cjs`: kiểm thử giao diện bằng Playwright.
+- **Lệnh chạy:** `LANG=C.UTF-8 TEST_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e`. Phải có `LANG` UTF-8, nếu không tên tệp tiếng Việt khi tải về bị hỏng.
+- **CI:** `.github/workflows/regression.yml` chạy cho mỗi PR, không chạy khi đẩy thẳng lên `main`.
+- **Dữ liệu:** chỉ dùng dữ liệu và ảnh chữ ký giả lập. Kiểm thử chặn mọi truy cập mạng ngoài máy chủ thử.
+
+## 3. Tính năng đã hoàn thành (trên `main` 4a98b90)
+
+- **Soạn mới 7 loại văn bản:** Tờ trình, Quyết định, Báo cáo, Công văn, Kế hoạch, Thông báo, Biên bản.
+  - Số ký hiệu tự đổi theo loại văn bản.
+  - Công văn tự thêm "- Như trên;".
+  - Biên bản có thư ký và chủ tọa.
+  - Ô ngày tách ngày/tháng/năm, có cảnh báo khi ngày sai.
+  - Rà soát từ lặp, dòng lặp và lỗi chính tả thường gặp.
+  - Nhắc các thành phần còn thiếu trước khi xuất Word.
+- **Hồ sơ cơ quan:**
+  - Lưu cơ quan chủ quản, cơ quan ban hành, địa danh, ký hiệu, nơi nhận.
+  - Danh sách người ký và hình thức ký (KT., TM., TL., …).
+  - Ảnh chữ ký gắn với từng người ký. Đổi người ký thì gỡ ảnh, ảnh chỉ được chèn khi người soạn chọn.
+- **Xuất Word đúng thể thức Nghị định 30:**
+  - Khổ A4, lề, cỡ chữ từng thành phần.
+  - Đường kẻ dưới tên cơ quan dài 2/3 dòng chữ cuối (chủ dự án đã quyết định).
+  - Đánh số trang từ trang 2; khối ký không bị ngắt trang.
+  - Bảng: chia độ rộng cột theo nội dung, căn giữa ô số, cột số đủ rộng để số không bị bẻ dòng, hàng tiêu đề lặp lại ở mỗi trang.
+- **Nhập Word/TXT:** tách đủ thể thức; giữ bảng, ảnh và bố cục bản gốc DOCX để đối chiếu; chọn lại được loại văn bản.
+- **Nhập PDF có lớp chữ:**
+  - Nối dòng bị ngắt theo bề rộng trang.
+  - Dựng bảng: chữ căn giữa, ô nhiều dòng, ô trống, tiêu đề 2–3 dòng.
+  - Tách cột Nơi nhận và khối ký theo tọa độ.
+- **Nhập ảnh / PDF quét (OCR Tesseract):**
+  - Thu nhỏ ảnh có cạnh trên 3000 điểm ảnh trước khi nhận dạng.
+  - Dựng bảng khi mất hàng tiêu đề.
+  - Khung nhắc vàng nhắc đối chiếu mọi con số, chỉ rõ ô kém tin cậy ("STT n, cột X") và số ô tiêu đề bị trống.
+
+Đánh giá của lượt dùng thử lần 3 (trên 4a98b90), thang điểm 10:
+
+| Nhóm chức năng | Xuất Word | Nhập Word/TXT | Soạn mới | Nhập PDF | Giao diện | Nhập ảnh |
+|---|---|---|---|---|---|---|
+| Điểm | 8,5 | 8 | 8 | 7,5 | 7 | 5,5 |
+
+## 4. Các tệp đã tạo/sửa trong đợt gần nhất
+
+Đã gộp vào `main`: PR #41, #42, #43, #45, #46, #47.
+
+| Tệp | Thay đổi chính |
+|---|---|
+| `table-layout.mjs` | **Tạo mới** (#46): dựng bảng từ tọa độ chữ, tiêu đề nhiều dòng, ô trống, độ tin cậy ô số |
+| `pdf-import.mjs` | Gom dòng theo chữ cao nhất; nhận chức danh ký trực tiếp; ranh giới cột ký đặt ở khoảng trống dọc rộng nhất; thêm lại dấu "-" bị mất; thu nhỏ ảnh lớn; báo bảng cho khung nhắc |
+| `import-parse.js` | Nối dòng PDF/ảnh (`reflow`); trích yếu V/v 2 dòng; ngày tháng chịu được lỗi đọc sai dấu; bỏ dòng gạch kẻ; Quốc hiệu bị ngắt 2 dòng |
+| `app.js` | Khung nhắc số liệu `#numeric-review`; thông báo chưa đọc được địa danh/ngày/số ký hiệu và ảnh trong DOCX |
+| `export-word.js` | Khối ký không ngắt trang, giữ mục La Mã liền đoạn sau; độ rộng cột theo nội dung |
+| `docx.js` | `readWord` trả về `{text, images, layout}` |
+| `index.html`, `style.css` | Khung nhắc vàng; bỏ phông Google tải từ mạng; thanh điều hướng xuống dòng ở 1050 px |
+
+**Chờ duyệt gộp:** ba PR dưới đây đều đạt CI.
+
+| PR | Nhánh / SHA | Tệp | Nội dung | Kiểm thử |
+|---|---|---|---|---|
+| [#49](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/49) | `fix/nhom1-soan-nhap` / `b708230` | `app.js`, `import-parse.js`, `pdf-import.mjs` | Bỏ "V/v" lặp; trích yếu TXT không có dòng trống; tách Nơi nhận khi OCR mất hết dấu "-"; đổi Công văn sang loại khác giữ ký hiệu cơ quan đã gõ | 107/107 |
+| [#50](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/50) | `fix/nhom2-bang-pdf` / `1237a18` | `table-layout.mjs`, `pdf-import.mjs` | Tiêu đề 2 tầng (ô trùm nhiều cột); hàng nhóm A, B; bảng vắt qua hai trang (thêm `carry` và hàm `joinPages`, tách hàm `grow`) | 106/106 |
+| [#51](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/51) | `fix/nhom3-giao-dien` / `31d38a8` | `app.js`, `style.css`, kiểm thử | Khung ≤ 1050 px; căn giữa ô số ở bản xem trước; Hồ sơ mặc định để trống (chủ dự án đã quyết định) | 106/106 |
+
+Ghi chú về các PR này:
+- **Thứ tự gộp đề xuất:** #49 → #50 → #51.
+  - #50 và #51 sẽ xung đột với #49, chỉ ở phần kiểm thử thêm vào cuối tệp.
+  - Cách xử lý: gộp `main` vào nhánh, giữ cả hai phía, chờ CI đạt rồi mới gộp.
+  - Sau khi gộp xong, chạy lại toàn bộ kiểm thử trên `main`.
+- **Mục ký hiệu khi đổi loại (#49):** phần đơn vị soạn thảo ("-VP") vẫn bị bỏ khi chuyển từ Công văn sang loại khác. Đây là đúng thể thức: theo Phụ lục I Nghị định 30, phần này chỉ dùng cho Công văn.
+- **Kiểm thử của #51:**
+  - Kiểm thử cũ nay dùng một Hồ sơ giả lập, nạp bằng `addInitScript` trong `withPage`.
+  - Kiểm thử Hồ sơ trống dùng `withPage(t, {profile:false})`.
+
+## 5. Đầu việc còn tồn đọng
+
+Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/48). Các mục #49–#51 đã sửa không liệt kê lại ở đây.
+
+**Nhập ảnh / PDF quét (ưu tiên cao nhất, đang 5,5 điểm):**
+1. Bảng kẻ ô trong ảnh: Tesseract đọc đường kẻ thành "|" nên bảng bị bỏ qua. Cần lọc ký tự này trước khi dựng bảng.
+2. Bảng trong ảnh dày đặc nhận dạng kém. PDF quét có bảng sang trang (`quet_sang_trang.pdf`) chưa được dựng, dù mã nối trang đã chạy cho cả luồng OCR.
+3. Biên bản hai người ký hai bên (THƯ KÝ / CHỦ TRÌ) chưa tách được; Word có lúc lặp chữ "THƯ KÝ".
+4. Chữ rác của OCR thành một mục Nơi nhận ("- HN"); chữ đọc sai trong Nơi nhận ("ĐBND huyện (đề bi)").
+5. Khung nhắc số liệu:
+   - Lẫn mẩu rác ("m9", "C5").
+   - Nên bỏ qua số trong dòng ngày tháng và số ký hiệu.
+   - Nên báo "có vùng giống bảng không đọc được, có thể thiếu hàng".
+6. Trích yếu của văn bản ảnh có lúc rơi vào phần nội dung.
+
+**Nhập PDF / nối dòng:**
+
+7. Hai mục "a) …" và "b) …" bị nối thành một dòng.
+8. Dòng thứ 2 của trích yếu bị mất ở một số PDF; câu bị ngắt thành đoạn mới giữa dòng.
+9. Bảng không có cột số: giữ nguyên chữ (đúng thiết kế), nhưng ô nhiều dòng bị xé thành nhiều dòng rời.
+10. Hàng tiêu đề lặp ở trang sau bị đọc sai quá 20% số từ thì không được bỏ: bảng tách làm hai, không mất dữ liệu.
+
+**Giao diện:**
+
+11. Ở khung hẹp, màn Chuẩn hóa xếp hai bản thành một cột, phải cuộn xuống để xem bản chuẩn hóa. Muốn giữ hai cột thì phải thu gọn thanh bên thành biểu tượng.
+
+**Thủ tục:**
+
+12. Gộp #49 → #50 → #51 khi được duyệt, rồi kiểm tra lại trên `main`.
+13. Sau khi gộp: cập nhật issue #48 (đánh dấu các mục bảng 1, 3 và mục 11 đã xong), cập nhật bảng cấu trúc mã trong `README.md` (thiếu `table-layout.mjs`).
+14. Cho tác nhân văn thư dùng thử lần 4 trên `main` mới để chấm lại điểm.
+
+## 6. Quy tắc làm việc (chủ dự án đặt ra)
+
+- **Ngôn ngữ:** luôn trả lời bằng tiếng Việt.
+- **Phê duyệt bắt buộc:** phải có phê duyệt rõ ràng của chủ dự án trước mỗi lần gộp PR, mỗi lần phát sinh chi phí API bên ngoài, migration dữ liệu hoặc thao tác phá hủy.
+- **Bảo mật:** không đưa secrets, khóa API, thông tin xác thực hay nội dung văn bản thật vào log. Chỉ dùng dữ liệu và ảnh chữ ký giả lập.
+- **Cách làm:**
+  - Mỗi nhóm việc một PR nhỏ.
+  - Viết kiểm thử tái hiện trước khi sửa và chạy toàn bộ kiểm thử.
+  - Mở PR, theo dõi CI.
+- **Báo cáo:** bằng tiếng Việt, gồm link PR, SHA, kết quả kiểm thử và phần còn cần kiểm tra. Sau khi gộp, kiểm tra lại trên `main`.
+- **Bình luận GitHub:** kết thúc bằng chân trang "Generated by Claude Code". Không viết chuỗi gọi Codex rà soát, vì chuỗi đó tự kích hoạt Codex.
