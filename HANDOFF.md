@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 4, sau khi gộp #52, mở #53, #54).
+Cập nhật: 07/12/2026 (lần 5, sau khi gộp #53, #54, mở #55).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `eb1c2a2` (đã gộp #49 → #50 → #51 → #52 ngày 07/12/2026). Chờ duyệt: #53 (README), #54 (bảng kẻ ô theo lưới).
+- Main hiện tại: `d1ac76f` (đã gộp #49 → #54 ngày 07/12/2026, 119/119 kiểm thử đạt). Chờ duyệt: #55 (chỉnh nghiêng ảnh quét).
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -97,7 +97,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | `docx.js` | `readWord` trả về `{text, images, layout}` |
 | `index.html`, `style.css` | Khung nhắc vàng; bỏ phông Google tải từ mạng; thanh điều hướng xuống dòng ở 1050 px |
 
-**Đã gộp ngày 07/12/2026:** #49 (`8d04f85`), #50 (`97a0ea4`), #51 (`3c7fdca`), #52 (`eb1c2a2`). Còn chờ duyệt: #53, #54.
+**Đã gộp ngày 07/12/2026:** #49 (`8d04f85`), #50 (`97a0ea4`), #51 (`3c7fdca`), #52 (`eb1c2a2`), #53 (`5336571`), #54 (`d1ac76f`). Còn chờ duyệt: #55.
 
 | PR | Nhánh / SHA | Tệp | Nội dung | Kiểm thử |
 |---|---|---|---|---|
@@ -107,6 +107,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#52](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/52) | `fix/nhom4-ocr-duong-ke` / `6b46578` (đã gộp `main`, hết xung đột) | `pdf-import.mjs`, kiểm thử | Mục 1 bước 1: xóa đường kẻ bảng khỏi ảnh trước OCR (`eraseRules`), bỏ "\|" do OCR đọc nét kẻ (`stripRules`) | 116/116 |
 | [#53](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/53) | `docs/readme-issue48` / `9b6b325` | `README.md` | Thêm `table-layout.mjs` vào bảng cấu trúc mã | (chỉ tài liệu) |
 | [#54](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/54) | `fix/nhom5-bang-ke-o` / `26c775d` | `pdf-import.mjs`, `table-layout.mjs`, kiểm thử | Mục 1 bước 2: `findGrids` + dựng bảng theo lưới đường kẻ, ô trùm cột/trùm hàng | 119/119 |
+| [#55](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/55) | `fix/nhom6-chinh-nghieng` / `0dcadc5` | `pdf-import.mjs`, kiểm thử | `estimateSkew` + xoay ảnh quét nghiêng (±3°) trước khi xóa đường kẻ và nhận dạng | 120/120 |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
@@ -126,7 +127,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 1. Bảng kẻ ô trong ảnh.
    - **Bước 1 xong (#52):** nguyên nhân thật là chế độ phân vùng mặc định của Tesseract bỏ luôn chữ trong ô có đường kẻ. Nay xóa đường kẻ trước khi nhận dạng: đọc lại đủ chữ, số (trước đó mất cả bảng).
    - **Bước 2 xong (#54, chờ duyệt):** dựng bảng theo lưới đường kẻ, nhận ô trùm cột/trùm hàng. Đã kiểm với Tesseract thật trên ảnh giả lập: bảng hẹp, bảng lề rộng, tiêu đề 2 tầng đều dựng đủ.
-   - **Còn lại:** (a) ảnh quét nghiêng (0,5° đã làm hỏng lưới) → cần bước chỉnh nghiêng ảnh trước OCR, PR riêng; (b) chữ nhỏ trong ô đọc sai — thử phóng ảnh nhỏ ×2 thì đúng chữ hơn nhưng có lúc đọc sai số ("1.250" → "- 1:250"), chưa áp dụng; (c) PDF có lớp chữ chưa dùng đường kẻ vector.
+   - **Còn lại:** (a) ảnh quét nghiêng: đã làm ở #55 (chờ duyệt) — trên `main`, nghiêng 2° gần như mất cả bảng; sau #55 dựng đủ bảng ở 0,5°, −1,2°, 2°. Góc trên 3° chưa xử lý; (b) chữ nhỏ trong ô đọc sai — thử phóng ảnh nhỏ ×2 thì đúng chữ hơn nhưng có lúc đọc sai số ("1.250" → "- 1:250"), chưa áp dụng; (c) PDF có lớp chữ chưa dùng đường kẻ vector.
 2. Bảng trong ảnh dày đặc nhận dạng kém. PDF quét có bảng sang trang (`quet_sang_trang.pdf`) chưa được dựng, dù mã nối trang đã chạy cho cả luồng OCR.
 3. Biên bản hai người ký hai bên (THƯ KÝ / CHỦ TRÌ) chưa tách được; Word có lúc lặp chữ "THƯ KÝ".
 4. Chữ rác của OCR thành một mục Nơi nhận ("- HN"); chữ đọc sai trong Nơi nhận ("ĐBND huyện (đề bi)").
@@ -149,8 +150,8 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 **Thủ tục:**
 
-12. ~~Gộp #49 → #50 → #51 → #52~~ (xong). Gộp #53, #54 khi được duyệt.
-13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README ở #53.
+12. ~~Gộp #49 → #54~~ (xong). Gộp #55 khi được duyệt.
+13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
 14. Cho tác nhân văn thư dùng thử lần 4 trên `main` mới để chấm lại điểm.
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
