@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 17, gộp #62, mở #63 — chỉnh thể thức theo nhận xét chủ dự án).
+Cập nhật: 07/12/2026 (lần 18, gộp #63, mở #64 và #65).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`). Chờ duyệt: #63 (thể thức phần đầu theo nhận xét chủ dự án).
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`), #63 (`963c4f8`). Chờ duyệt: #64 (căn giữa "Kính gửi" Công văn), #65 (đợt 7). #64 và #65 cùng thêm kiểm thử vào cuối `tests/regression.test.cjs`: gộp cái sau cần gộp `main` vào nhánh, giữ cả hai phía.
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -116,6 +116,8 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#61](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/61) | `fix/nhom12-docx` / `f18b12f` | `docx.js`, `import-parse.js`, `app.js`, kiểm thử, `tests/fixtures/ke-hoach-so-tu-dong.docx` | Đợt 5: T2 số tự động Word (numbering.xml); T3, T5 `splitColumns` tách cột cuối văn bản theo Tab/khoảng trắng trước khi gộp khoảng trắng | 138/138 |
 | [#62](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/62) | `fix/nhom13-vv-o-gop` / `79ec85c` | `import-parse.js`, `docx.js`, kiểm thử, `tests/fixtures/bang-tong-cong-gop.docx` | Đợt 6 (lần 5): N1 V/v nhiều dòng (`subjectLines`); N2 ô gộp ngang ở hàng số liệu không nhân bản (sửa lỗi do #60) | 140/140 |
 | [#63](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/63) | `fix/the-thuc-phan-dau` / `cc6aa28` | `app.js`, `export-word.js`, `style.css`, `docx.js`, `docs/doi-chieu-nd30.md`, kiểm thử | Theo nhận xét chủ dự án: cơ quan ban hành 13, Quốc hiệu 13 (một dòng, ô 9,8 cm; ô cơ quan 6,2 cm), Tiêu ngữ 14, địa danh 14; đường kẻ sát chữ; khung bản gốc Word giữ thụt lề | 142/142 |
+| [#64](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/64) | `fix/kinh-gui-canh-giua` / `fbfb53b` | `app.js`, `docs/doi-chieu-nd30.md`, kiểm thử | Công văn gửi một nơi căn giữa "Kính gửi" (chủ dự án chọn) | 143/143 |
+| [#65](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/65) | `fix/nhom14-khoi-ky` / `a6a8d91` | `app.js`, kiểm thử | Đợt 7 (N3, T3 lần 5): văn bản cơ quan khác không lấy người ký/Nơi nhận Hồ sơ; Biên bản không tự thêm Nơi nhận; báo "Chưa đọc được khối ký" | 143/143 |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
@@ -160,7 +162,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 12. ~~Gộp #49 → #56~~ (xong).
 13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
-15. Thứ tự sửa đã thống nhất với chủ dự án: đợt 1 N1 (#57, đã gộp) → đợt 2 N3, N2, N6, T4 (#58, đã gộp) → đợt 3 N5 (#59, đã gộp) → đợt 4 N4, T1 (#60, đã gộp) → đợt 5 T2, T3, T5 (#61, đã gộp). Còn lại sau 5 đợt: các lỗi nhẹ L1–L7, T6–T9 (xem docs/dung-thu-lan-4.md); văn thư dùng thử lần 5 trên `main` `ffe4424` (xong, xem [docs/dung-thu-lan-5.md](docs/dung-thu-lan-5.md)). Điểm: Xuất Word 8; Nhập Word/TXT 7; Soạn mới 8; Nhập PDF 7; Giao diện 7,5; Nhập ảnh 6. Lỗi nghiêm trọng mới: N1 V/v nhiều dòng, N2 ô gộp ngang nhân đôi (do #60), N3 khối ký ảnh quét + người ký Hồ sơ, N4 số ảnh sai không cảnh báo. Thứ tự sửa đã thống nhất: đợt 6 N2, N1 (#62) → đợt 7 N3, T3 (khối ký ảnh quét, người ký/Nơi nhận Hồ sơ) → đợt 8 N4, T5 (cảnh báo ngày tháng, ảnh quá nhỏ) → đợt 9 T1, T2 ("Về việc", nối đoạn PDF). Đã gửi chủ dự án gói zip chạy thử bản `ffe4424`, rồi bản `cc6aa28` (PR #63), kèm CHAY-THU-WINDOWS.bat. **Quyết định thể thức của chủ dự án (07/12/2026):** Quốc hiệu 13, Tiêu ngữ 14, tên cơ quan ban hành 13, địa danh 14 (ban đầu yêu cầu Quốc hiệu 14, đã chọn lại 13 cho đúng NĐ 30). Câu hỏi còn mở: "Kính gửi" Công văn một nơi có canh giữa như Tờ trình không.
+15. Thứ tự sửa đã thống nhất với chủ dự án: đợt 1 N1 (#57, đã gộp) → đợt 2 N3, N2, N6, T4 (#58, đã gộp) → đợt 3 N5 (#59, đã gộp) → đợt 4 N4, T1 (#60, đã gộp) → đợt 5 T2, T3, T5 (#61, đã gộp). Còn lại sau 5 đợt: các lỗi nhẹ L1–L7, T6–T9 (xem docs/dung-thu-lan-4.md); văn thư dùng thử lần 5 trên `main` `ffe4424` (xong, xem [docs/dung-thu-lan-5.md](docs/dung-thu-lan-5.md)). Điểm: Xuất Word 8; Nhập Word/TXT 7; Soạn mới 8; Nhập PDF 7; Giao diện 7,5; Nhập ảnh 6. Lỗi nghiêm trọng mới: N1 V/v nhiều dòng, N2 ô gộp ngang nhân đôi (do #60), N3 khối ký ảnh quét + người ký Hồ sơ, N4 số ảnh sai không cảnh báo. Thứ tự sửa đã thống nhất: đợt 6 N2, N1 (#62) → đợt 7 N3, T3 (#65) → đợt 8 N4, T5 (cảnh báo ngày tháng, ảnh quá nhỏ) → đợt 9 T1, T2 ("Về việc", nối đoạn PDF). Đã gửi chủ dự án gói zip chạy thử bản `ffe4424`, rồi bản `cc6aa28` (PR #63), kèm CHAY-THU-WINDOWS.bat. **Quyết định thể thức của chủ dự án (07/12/2026):** Quốc hiệu 13, Tiêu ngữ 14, tên cơ quan ban hành 13, địa danh 14 (ban đầu yêu cầu Quốc hiệu 14, đã chọn lại 13 cho đúng NĐ 30). Chủ dự án chọn canh giữa "Kính gửi" Công văn một nơi (#64).
 14. ~~Văn thư dùng thử lần 4~~ (xong 07/12/2026): xem [docs/dung-thu-lan-4.md](docs/dung-thu-lan-4.md). Điểm: Xuất Word 8; Nhập Word/TXT 6,5; Soạn mới 7,5; Nhập PDF 6,5; Giao diện 7,5; Nhập ảnh 6. Ưu tiên tiếp: N1 (tự chèn "KT." từ Hồ sơ), N2/N3/N6/T4 (rơi chữ phần đầu), N4/T1 (bảng).
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
