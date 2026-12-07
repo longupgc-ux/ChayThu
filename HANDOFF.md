@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 8, sau văn thư dùng thử lần 4).
+Cập nhật: 07/12/2026 (lần 9, mở #57 — đợt 1 sau dùng thử lần 4).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Không còn PR chờ duyệt.
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Chờ duyệt: #57 (N1: không tự chèn "KT." từ Hồ sơ).
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -109,6 +109,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | [#54](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/54) | `fix/nhom5-bang-ke-o` / `26c775d` | `pdf-import.mjs`, `table-layout.mjs`, kiểm thử | Mục 1 bước 2: `findGrids` + dựng bảng theo lưới đường kẻ, ô trùm cột/trùm hàng | 119/119 |
 | [#55](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/55) | `fix/nhom6-chinh-nghieng` / `0dcadc5` | `pdf-import.mjs`, kiểm thử | `estimateSkew` + xoay ảnh quét nghiêng (±3°) trước khi xóa đường kẻ và nhận dạng | 120/120 |
 | [#56](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/56) | `fix/nhom7-bien-ban-hai-nguoi-ky` / `2c07959` | `import-parse.js`, `pdf-import.mjs`, `app.js`, kiểm thử | Mục 3 (Biên bản hai người ký): tách khối THƯ KÝ / CHỦ TỌA, tên dính nhau tách theo họ (chỉ khi duy nhất), ảnh tách theo tọa độ; Word hết lặp "THƯ KÝ" | 124/124 |
+| [#57](https://github.com/longupgc-ux/ChuaHoaVanBan/pull/57) | `fix/nhom8-hinh-thuc-ky` / `bbfb0e1` | `app.js`, kiểm thử | Đợt 1 (N1): chuyển sang khung soạn giữ khối ký bản gốc, không lấy "KT." từ Hồ sơ; không có khối ký thì lấy Hồ sơ và báo rõ | 125/125 |
 
 Ghi chú về các PR này:
 - **Thứ tự gộp đề xuất:** #49 → #50 → #51.
@@ -153,6 +154,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 12. ~~Gộp #49 → #56~~ (xong).
 13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
+15. Thứ tự sửa đã thống nhất với chủ dự án: đợt 1 N1 (#57) → đợt 2 N3, N2, N6, T4 (rơi chữ phần đầu) → đợt 3 N5 (cảnh báo số nghi sai trong ảnh) → đợt 4 N4, T1 (bảng) → đợt 5 T2, T3, T5 (DOCX).
 14. ~~Văn thư dùng thử lần 4~~ (xong 07/12/2026): xem [docs/dung-thu-lan-4.md](docs/dung-thu-lan-4.md). Điểm: Xuất Word 8; Nhập Word/TXT 6,5; Soạn mới 7,5; Nhập PDF 6,5; Giao diện 7,5; Nhập ảnh 6. Ưu tiên tiếp: N1 (tự chèn "KT." từ Hồ sơ), N2/N3/N6/T4 (rơi chữ phần đầu), N4/T1 (bảng).
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
