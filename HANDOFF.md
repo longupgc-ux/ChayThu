@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 19, gộp #64 và #65).
+Cập nhật: 07/12/2026 (lần 20, Codex làm đợt 8 #66 và #67–#77, đã gộp).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`), #63 (`963c4f8`). #64 (`b60dd0a`), #65 (`2479c8a`, 144/144 kiểm thử đạt trên `main`). Việc tiếp theo (chờ chủ dự án duyệt): đợt 8 N4, T5; đợt 9 T1, T2.
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Đã gộp #57 (`cbb55f1`), #58 (`f926163`), #59 (`f79ecd3`), #60 (`e0c7bf0`), #61 (`ffe4424`, 138/138 kiểm thử đạt trên `main`). #62 (`80d9fc6`), #63 (`963c4f8`). #64 (`b60dd0a`), #65 (`2479c8a`, 144/144 kiểm thử đạt trên `main`). Codex làm đợt 8 (#66, N4, T5, L1, lệnh ở docs/lenh-codex-dot-8.md) và #67–#77 (nhánh fix/48-*: bảng ảnh/PDF, trích yếu, nối câu PDF, khối ký Biên bản), đều đã gộp; `main` `b66e915` đạt 159/159. Rà #66: đúng yêu cầu; còn 2 điểm nhỏ: danh sách "Số cần xem kỹ" hiện 2 lần (#review-note không giới hạn, #numeric-review giới hạn 10); đơn vị chỉ được nêu khi số hoặc đơn vị kém tin cậy. Việc tiếp theo: đợt 9 T1, T2 (kiểm tra xem #72–#74 đã phủ chưa).
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
