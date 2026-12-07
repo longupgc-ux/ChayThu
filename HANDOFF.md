@@ -1,6 +1,6 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 7, sau khi gộp #56; đang cho văn thư dùng thử lần 4).
+Cập nhật: 07/12/2026 (lần 8, sau văn thư dùng thử lần 4).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
 - Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Không còn PR chờ duyệt.
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
@@ -153,7 +153,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 12. ~~Gộp #49 → #56~~ (xong).
 13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
-14. Văn thư dùng thử lần 4 trên `main` `e726e70`: đang chạy (07/12/2026), kết quả sẽ ghi vào mục 3.
+14. ~~Văn thư dùng thử lần 4~~ (xong 07/12/2026): xem [docs/dung-thu-lan-4.md](docs/dung-thu-lan-4.md). Điểm: Xuất Word 8; Nhập Word/TXT 6,5; Soạn mới 7,5; Nhập PDF 6,5; Giao diện 7,5; Nhập ảnh 6. Ưu tiên tiếp: N1 (tự chèn "KT." từ Hồ sơ), N2/N3/N6/T4 (rơi chữ phần đầu), N4/T1 (bảng).
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
 
