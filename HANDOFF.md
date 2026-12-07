@@ -1,8 +1,8 @@
 # HANDOFF: Dự án Văn Bản Chuẩn (ChuaHoaVanBan)
 
-Cập nhật: 07/12/2026 (lần 6, sau khi gộp #55, mở #56).
+Cập nhật: 07/12/2026 (lần 7, sau khi gộp #56; đang cho văn thư dùng thử lần 4).
 - Repo dự án: `longupgc-ux/ChuaHoaVanBan`, nhánh chính `main`.
-- Main hiện tại: `f6013cc` (đã gộp #49 → #55 ngày 07/12/2026). Chờ duyệt: #56 (Biên bản hai người ký).
+- Main hiện tại: `e726e70` (đã gộp #49 → #56 ngày 07/12/2026). Không còn PR chờ duyệt.
 - Tệp này nằm trong repo `ChayThu`, nhánh `claude/chuahoavanban-handover-ntix1c`, dùng làm tài liệu bàn giao.
 
 ---
@@ -97,7 +97,7 @@ docs/doi-chieu-nd30.md      Bảng đối chiếu từng thành phần thể th�
 | `docx.js` | `readWord` trả về `{text, images, layout}` |
 | `index.html`, `style.css` | Khung nhắc vàng; bỏ phông Google tải từ mạng; thanh điều hướng xuống dòng ở 1050 px |
 
-**Đã gộp ngày 07/12/2026:** #49 (`8d04f85`), #50 (`97a0ea4`), #51 (`3c7fdca`), #52 (`eb1c2a2`), #53 (`5336571`), #54 (`d1ac76f`), #55 (`f6013cc`). Còn chờ duyệt: #56.
+**Đã gộp ngày 07/12/2026:** #49 (`8d04f85`), #50 (`97a0ea4`), #51 (`3c7fdca`), #52 (`eb1c2a2`), #53 (`5336571`), #54 (`d1ac76f`), #55 (`f6013cc`), #56 (`e726e70`).
 
 | PR | Nhánh / SHA | Tệp | Nội dung | Kiểm thử |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
    - **Bước 2 xong (#54, chờ duyệt):** dựng bảng theo lưới đường kẻ, nhận ô trùm cột/trùm hàng. Đã kiểm với Tesseract thật trên ảnh giả lập: bảng hẹp, bảng lề rộng, tiêu đề 2 tầng đều dựng đủ.
    - **Còn lại:** (a) ảnh quét nghiêng: đã gộp #55 — trên `main`, nghiêng 2° gần như mất cả bảng; sau #55 dựng đủ bảng ở 0,5°, −1,2°, 2°. Góc trên 3° chưa xử lý; (b) chữ nhỏ trong ô đọc sai — thử phóng ảnh nhỏ ×2 thì đúng chữ hơn nhưng có lúc đọc sai số ("1.250" → "- 1:250"), chưa áp dụng; (c) PDF có lớp chữ chưa dùng đường kẻ vector.
 2. Bảng trong ảnh dày đặc nhận dạng kém. PDF quét có bảng sang trang (`quet_sang_trang.pdf`) chưa được dựng, dù mã nối trang đã chạy cho cả luồng OCR.
-3. ~~Biên bản hai người ký hai bên~~: đã sửa ở #56 (chờ duyệt). Còn lại: họ hiếm ngoài danh sách ~55 họ thì không tách tên dính nhau (giữ dòng cho văn thư điền); Biên bản vừa có Nơi nhận vừa có khối ký hai bên chưa thử.
+3. ~~Biên bản hai người ký hai bên~~: đã gộp #56. Còn lại: họ hiếm ngoài danh sách ~55 họ thì không tách tên dính nhau (giữ dòng cho văn thư điền); Biên bản vừa có Nơi nhận vừa có khối ký hai bên chưa thử.
 4. Chữ rác của OCR thành một mục Nơi nhận ("- HN"); chữ đọc sai trong Nơi nhận ("ĐBND huyện (đề bi)").
 5. Khung nhắc số liệu:
    - Lẫn mẩu rác ("m9", "C5").
@@ -151,9 +151,9 @@ Chi tiết ở [issue #48](https://github.com/longupgc-ux/ChuaHoaVanBan/issues/4
 
 **Thủ tục:**
 
-12. ~~Gộp #49 → #55~~ (xong). Gộp #56 khi được duyệt.
+12. ~~Gộp #49 → #56~~ (xong).
 13. ~~Cập nhật issue #48~~ (đã bình luận tiến độ ngày 07/12/2026); README đã gộp ở #53.
-14. Cho tác nhân văn thư dùng thử lần 4 trên `main` mới để chấm lại điểm.
+14. Văn thư dùng thử lần 4 trên `main` `e726e70`: đang chạy (07/12/2026), kết quả sẽ ghi vào mục 3.
 
 ## 6. Quy tắc làm việc (chủ dự án đặt ra)
 
